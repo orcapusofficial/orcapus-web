@@ -1,4 +1,6 @@
 # Netlify configuration for Vite + React SPA
+# NOTE: Do not set 'base' here if it's configured in Netlify UI
+# Setting base in both places causes Netlify to ignore build config
 
 [build]
   # Build command to run
@@ -6,9 +8,6 @@
   
   # Directory to publish (Vite outputs to dist/)
   publish = "dist"
-  
-  # Base directory for build command
-  base = "frontend"
 
 # SPA routing - redirect all routes to index.html
 [[redirects]]
