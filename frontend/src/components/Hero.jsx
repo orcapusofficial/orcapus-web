@@ -14,17 +14,6 @@ const Hero = () => {
 
   return (
     <section className="hero">
-      {/* Video Background */}
-      <video 
-        className="hero-video-background"
-        autoPlay 
-        loop 
-        muted 
-        playsInline
-      >
-        <source src="/earth-video.mp4" type="video/mp4" />
-      </video>
-      
       <div className="hero-content">
         <div className="hero-logo">
           <img src="/logo.png" alt="Orcapus Logo" className="logo-image" />
