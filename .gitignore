@@ -1,0 +1,16 @@
+# Orcapus Website - Monorepo
+node_modules/
+__pycache__/
+*.py[cod]
+dist/
+build/
+.vite/
+venv/
+env/
+.env
+.env.local
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

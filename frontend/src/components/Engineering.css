@@ -1,0 +1,120 @@
+/**
+ * Engineering Section Styles
+ */
+
+.engineering {
+  background: linear-gradient(135deg, rgba(15, 24, 41, 0.8) 0%, rgba(26, 35, 50, 0.6) 100%);
+  backdrop-filter: blur(10px);
+  animation-delay: 0.3s;
+}
+
+.engineering-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+}
+
+.engineering-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.5) 0%, rgba(15, 24, 41, 0.8) 100%);
+  border: 1px solid rgba(0, 229, 160, 0.2);
+  border-radius: 16px;
+  padding: var(--spacing-md);
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  opacity: 0;
+  transform: translateY(30px) scale(0.95);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.engineering-card.in-view {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.engineering-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent) 0%, var(--color-accent-secondary) 100%);
+  transform: scaleX(0);
+  transition: transform var(--transition-medium);
+}
+
+.engineering-card:hover {
+  transform: translateY(-12px) scale(1.02);
+  border-color: rgba(61, 122, 92, 0.6);
+  background: linear-gradient(135deg, rgba(61, 122, 92, 0.15) 0%, rgba(30, 41, 59, 0.5) 100%);
+  box-shadow: 0 20px 40px rgba(61, 122, 92, 0.25);
+}
+
+.engineering-card:hover .engineering-card-title {
+  color: #00e5a0;
+  transform: translateX(4px);
+}
+
+.engineering-card-title {
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.engineering-card:hover::before {
+  transform: scaleX(1);
+}
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.engineering-card:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 229, 160, 0.2);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 24, 41, 0.9) 100%);
+}
+
+.engineering-card-title {
+  font-size: 1.3rem;
+  margin-bottom: var(--spacing-sm);
+  color: var(--color-text);
+}
+
+.engineering-card-description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .engineering {
+    padding: var(--spacing-lg) var(--spacing-sm);
+  }
+  
+  .engineering-grid {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+  
+  .engineering-card {
+    padding: var(--spacing-md);
+  }
+  
+  .engineering-card-title {
+    font-size: 1.3rem;
+  }
+  
+  .engineering-card-description {
+    font-size: 0.95rem;
+  }
+}

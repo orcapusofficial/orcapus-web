@@ -1,0 +1,40 @@
+/**
+ * About Section Styles
+ */
+
+.about {
+  background: linear-gradient(180deg, rgba(15, 24, 41, 0.3) 0%, rgba(0, 229, 160, 0.05) 50%, rgba(15, 24, 41, 0.3) 100%);
+  animation-delay: 0.2s;
+  min-height: 50vh;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-content {
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.about-text {
+  font-size: 1.3rem;
+  line-height: 1.9;
+  margin: 0 auto var(--spacing-md);
+  color: var(--color-text-secondary);
+}
+
+.about-text:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .about {
+    padding: var(--spacing-lg) var(--spacing-sm);
+  }
+  
+  .about-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    padding: 0 var(--spacing-xs);
+  }
+}
