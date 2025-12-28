@@ -1,13 +1,13 @@
 # Netlify configuration for Vite + React SPA
-# NOTE: Do not set 'base' here if it's configured in Netlify UI
-# Setting base in both places causes Netlify to ignore build config
+# This configuration uses the repository root as the base directory
+# Frontend source is in the 'frontend/' subdirectory
 
 [build]
-  # Build command to run
-  command = "npm run build"
+  # Build command navigates to frontend directory and builds
+  command = "cd frontend && npm install && npm run build"
   
-  # Directory to publish (Vite outputs to dist/)
-  publish = "dist"
+  # Publish directory relative to repo root (Vite outputs to frontend/dist/)
+  publish = "frontend/dist"
 
 # SPA routing - redirect all routes to index.html
 [[redirects]]
