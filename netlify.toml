@@ -9,6 +9,14 @@
   # Publish directory relative to repo root (Vite outputs to frontend/dist/)
   publish = "frontend/dist"
 
+# API proxy - forwards /api/* to Render backend
+# MUST be before SPA fallback to take precedence
+[[redirects]]
+  from = "/api/*"
+  to = "https://orcapus-web.onrender.com/:splat"
+  status = 200
+  force = true
+
 # SPA routing - redirect all routes to index.html
 [[redirects]]
   from = "/*"
