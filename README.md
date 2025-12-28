@@ -411,18 +411,6 @@ npm run build
 # Upload dist/ contents to S3, Azure Blob, etc.
 ```
 
-### Production Checklist
-
-- [ ] Update CORS origins in `backend/app/core/config.py`
-- [ ] Set `DEBUG=false` in backend `.env`
-- [ ] Configure production database (Supabase/PostgreSQL)
-- [ ] Set up SMTP for email notifications
-- [ ] Enable HTTPS/SSL certificates
-- [ ] Configure CDN for static assets
-- [ ] Set up monitoring and logging
-- [ ] Configure rate limiting
-- [ ] Add analytics (optional)
-
 ---
 
 ## Development
@@ -553,10 +541,6 @@ Unauthorized copying, modification, distribution, or use of this software is str
 **Orcapus**
 
 - **Website**: [www.orcapus.com](https://www.orcapus.com)
-- **Email**: contact@orcapus.com
-- **Support**: support@orcapus.com
-
-For bug reports, feature requests, or general inquiries, please email us at contact@orcapus.com.
 
 ---
 
