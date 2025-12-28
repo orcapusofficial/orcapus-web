@@ -19,7 +19,7 @@ A modern, full-stack web application built with React and FastAPI, showcasing Or
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [About](#about)
 - [Features](#features)
@@ -40,7 +40,7 @@ A modern, full-stack web application built with React and FastAPI, showcasing Or
 
 ---
 
-## 🎯 About
+## About
 
 Orcapus is a technology company building products through thoughtful technology, designed for humanity. This website serves as our digital presence, showcasing our engineering capabilities, current projects, and core philosophy.
 
@@ -54,7 +54,7 @@ Orcapus is a technology company building products through thoughtful technology,
 
 ---
 
-## ✨ Features
+## Features
 
 ### Frontend Sections
 
@@ -73,18 +73,18 @@ Orcapus is a technology company building products through thoughtful technology,
 
 ### Technical Features
 
-- ✅ **RESTful API** with FastAPI
-- ✅ **Form Validation** with Pydantic models
-- ✅ **CORS Configuration** for secure cross-origin requests
-- ✅ **Responsive Design** with CSS Grid and Flexbox
-- ✅ **Smooth Animations** with CSS keyframes
-- ✅ **Error Handling** with user-friendly messages
-- ✅ **Health Check Endpoint** for monitoring
-- ✅ **Hot Module Replacement** for rapid development
+- **RESTful API** with FastAPI
+- **Form Validation** with Pydantic models
+- **CORS Configuration** for secure cross-origin requests
+- **Responsive Design** with CSS Grid and Flexbox
+- **Smooth Animations** with CSS keyframes
+- **Error Handling** with user-friendly messages
+- **Health Check Endpoint** for monitoring
+- **Hot Module Replacement** for rapid development
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Backend
 
@@ -108,7 +108,7 @@ Orcapus is a technology company building products through thoughtful technology,
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 orcapus-web/
@@ -169,7 +169,7 @@ orcapus-web/
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -285,7 +285,7 @@ Frontend will be available at: http://localhost:5173
 
 ---
 
-## 📚 API Documentation
+## API Documentation
 
 ### Base URL
 
@@ -360,7 +360,7 @@ Visit `http://localhost:8000/docs` for interactive Swagger UI documentation.
 
 ---
 
-## 🌐 Deployment
+## Deployment
 
 ### Backend Deployment
 
@@ -425,7 +425,7 @@ npm run build
 
 ---
 
-## 💻 Development
+## Development
 
 ### Code Style
 
@@ -466,7 +466,7 @@ npm run preview     # Preview production build locally
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -520,7 +520,7 @@ lsof -ti:8000 | xargs kill
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! To contribute:
 
@@ -540,7 +540,7 @@ We welcome contributions! To contribute:
 
 ---
 
-## 📄 License
+## License
 
 This project is proprietary software. All rights reserved © 2026 Orcapus.
 
@@ -548,7 +548,7 @@ Unauthorized copying, modification, distribution, or use of this software is str
 
 ---
 
-## 📞 Contact
+## Contact
 
 **Orcapus**
 
