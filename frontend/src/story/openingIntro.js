@@ -26,7 +26,7 @@ export function playOpeningIntro(root) {
 
   const lines = q('.opening-title .ln-inner');
   lines.forEach((el, i) => {
-    tl.fromTo(el, { yPercent: 110, y: 0, skewY: 2 }, { yPercent: 0, skewY: 0, duration: 0.9, ease: easeOut }, 0.8 + i * 0.15);
+    tl.fromTo(el, { yPercent: 110, y: 0, skewY: 2 }, { yPercent: 0, y: 0, skewY: 0, duration: 0.9, ease: easeOut }, 0.8 + i * 0.15);
   });
   tl.fromTo(q('.opening-sub'), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.62, ease: easeSoft }, 1.35);
   tl.fromTo(q('.opening-actions'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.56, ease: easeSoft }, 1.55);

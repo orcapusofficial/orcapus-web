@@ -94,20 +94,22 @@ const Story = () => {
           </div>
         </section>
 
-        <section className="era era-1" aria-label="The dot-com era">
-          <h2 className="display era-title">
-            <Lines lines={eras[1].title} />
-          </h2>
-          <p className="era-line">
-            <Lines lines={eras[1].line} />
-          </p>
-        </section>
+        {[1, 2, 3].map((n) => (
+          <section key={n} className={`era era-${n}`} aria-labelledby={`era-${n}-title`}>
+            <h2 id={`era-${n}-title`} className="display era-title">
+              <Lines lines={eras[n].title} />
+            </h2>
+            <p className="era-line">
+              <Lines lines={eras[n].line} />
+            </p>
+          </section>
+        ))}
       </div>
 
       <Hud plates={chapters.map((c) => c.plate)} />
 
       <section id="prototype-end" className="prototype-end">
-        <p className="readout">Prototype ends · Chapter II next</p>
+        <p className="readout">Prototype ends · Chapter IV next</p>
       </section>
     </div>
   );
