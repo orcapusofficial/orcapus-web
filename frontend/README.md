@@ -4,11 +4,10 @@ React frontend for the Orcapus website. Built with Vite for fast development.
 
 ## Features
 
-- Modern React with hooks
-- Dark theme with subtle green accent
+- Every Era scroll film: one story scrubbed by scroll (GSAP ScrollTrigger + Lenis)
+- three.js particle world behind the page, changing shape chapter by chapter
+- Contact form via Netlify Forms
 - Fully responsive design
-- Smooth animations and transitions
-- Contact form with backend integration
 - Typography-driven, minimal UI
 
 ## Setup
@@ -25,6 +24,8 @@ npm run dev
 
 3. Open http://localhost:5173
 
+For phone testing, run `npm run dev:host` and open `http://<your PC's LAN IP>:5173` on the phone (same Wi-Fi). Add `?fps` to the URL for an FPS overlay.
+
 ## Build
 
 ```bash
@@ -37,19 +38,23 @@ Output will be in the `dist/` directory.
 
 ```
 frontend/
+├── public/
+│   ├── logo.png
+│   └── products/synkover/
+├── scripts/
+│   └── gen-land-mask.mjs
 ├── src/
-│   ├── components/
-│   │   ├── Hero.jsx/.css
-│   │   ├── About.jsx/.css
-│   │   ├── Engineering.jsx/.css
-│   │   ├── Building.jsx/.css
-│   │   ├── Philosophy.jsx/.css
-│   │   ├── Contact.jsx/.css
-│   │   └── Footer.jsx/.css
+│   ├── assets/fonts/       # General Sans
+│   ├── components/         # Header, Contact, RevealHeading
+│   ├── content/            # eras.js, purpose.js, engineering.js, principles.js
+│   ├── data/               # products.js, land-mask.json
+│   ├── motion/             # GSAP setup, easings
+│   ├── story/              # chapters.js, Story.jsx, ProductImpact.jsx, chapters
+│   ├── world/              # World.jsx, shaders.js, worldState.js, shapes/
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── index.css
-├── index.html
+├── index.html              # incl. hidden Netlify form
 ├── package.json
 └── vite.config.js
 ```
@@ -57,14 +62,12 @@ frontend/
 ## Design System
 
 ### Colors
-- Background: `#0a0a0a`
-- Secondary BG: `#111111`
-- Text: `#e8e8e8`
-- Secondary Text: `#a0a0a0`
-- Accent: `#3d7a5c` (subtle green)
+- Stage: `#050505`
+- Accent: `#09B264` (Orcapus green, the only accent)
+- SynkOver purple: `#7800FF` (only in its impact, crater and badge)
 
 ### Typography
-- System font stack
+- General Sans (UI, body, headlines), Instrument Serif italic (emphasis), Geist Mono (readouts), all self-hosted
 - Responsive font sizes with `clamp()`
 - Generous line-height for readability
 
@@ -77,16 +80,17 @@ frontend/
 
 ## Sections
 
-1. **Hero** - Logo, slogan, CTA
-2. **About** - Company overview
-3. **Engineering** - Capabilities (4 cards)
-4. **Building** - Current projects
-5. **Philosophy** - Core values
-6. **Contact** - Form + email
-7. **Footer** - Credits
+1. **Opening** - Dust gathers into the Earth
+2. **Dot-com Era**
+3. **AI Era**
+4. **Quantum Era**
+5. **Why We Exist** - The Earth becomes the logo
+6. **Our Products** - Product impacts on the Earth
+7. **What We Engineer** - Capabilities
+8. **Principles** - Clarity, Longevity, Purpose
+9. **Contact** - Form + email
+10. **Footer** - Credits
 
 ## API Integration
 
-Contact form submits to `http://localhost:8000/contact`
-
-Update API URL in `Contact.jsx` for production.
+The contact form submits to Netlify Forms (form name `contact`). The hidden static form in `index.html` must have the same fields as the React form in `Contact.jsx`. Submissions only work on a Netlify deploy.

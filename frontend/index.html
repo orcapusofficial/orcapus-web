@@ -4,18 +4,25 @@
     <meta charset="UTF-8" />
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/orcapus.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/orcapus.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/orcapus.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png" />
     
     <!-- Theme Color -->
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#050505" />
     
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Orcapus - Engineering Every Era. Building products through thoughtful technology, designed for humanity." />
     <title>Orcapus - Engineering Every Era</title>
+    <!-- Hide hero elements until the load sequence takes over (no flash before React mounts). -->
+    <script>document.documentElement.classList.add('motion-pending')</script>
   </head>
   <body>
+    <!-- Netlify Forms detection: keep these fields in sync with the React form (src/components/Contact.jsx). -->
+    <form name="contact" netlify netlify-honeypot="bot-field" hidden>
+      <input name="name"><input name="email"><textarea name="message"></textarea>
+      <input name="bot-field">
+    </form>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

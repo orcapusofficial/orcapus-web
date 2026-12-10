@@ -14,3 +14,6 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+
+# Local Claude Code config (launch.json etc.)
+.claude/

@@ -6,12 +6,14 @@
 
 **Engineering Every Era**
 
-A modern, full-stack web application built with React and FastAPI, showcasing Orcapus's engineering capabilities and philosophy.
+A scroll-film website built with React and a three.js particle world, showcasing Orcapus's engineering capabilities and philosophy. A FastAPI service remains as the legacy backend.
 
-[![React](https://img.shields.io/badge/React-18.2.0-61dafb?logo=react)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-18.3.1-61dafb?logo=react)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776ab?logo=python)](https://www.python.org/)
-[![Vite](https://img.shields.io/badge/Vite-5.0.8-646cff?logo=vite)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5.4.21-646cff?logo=vite)](https://vitejs.dev/)
+[![three.js](https://img.shields.io/badge/three.js-0.187.0-000000?logo=threedotjs)](https://threejs.org/)
+[![GSAP](https://img.shields.io/badge/GSAP-3.15.1-0ae448?logo=greensock)](https://gsap.com/)
 
 [Live Demo](#) • [Documentation](#api-documentation) • [Report Bug](mailto:contact@orcapus.com)
 
@@ -58,28 +60,33 @@ Orcapus is a technology company building products through thoughtful technology,
 
 ### Frontend Sections
 
-1. **Hero Section** - Eye-catching landing with animated logo and company slogan
-2. **About Us** - Company philosophy and mission statement
-3. **Engineering Capabilities** - Five core technical competencies:
+1. **Opening** - Dust gathers into the Earth
+2. **Dot-com Era** - A particle ".com" multiplies while a stock chart climbs and crashes
+3. **AI Era** - A neural-network brain opens into a growing knowledge graph
+4. **Quantum Era** - Superposition flicker that settles into a calm sphere
+5. **Why We Exist** - The Earth becomes the O of the logo, which docks into the header
+6. **Our Products** - Each product lands on the Earth as an asteroid in its brand colour; its badge links to the product
+7. **What We Engineer** - Five core technical competencies:
    - Adaptive Intelligence Pipelines
    - Scalable Distributed Systems
    - Automation & Orchestration Layers
    - Security-First System Foundations
    - Real-Time Communication & Sync Engines
-4. **Current Projects** - Active initiatives and product development
-5. **Philosophy** - Core values: Clarity, Longevity, Purpose
-6. **Contact Form** - Backend-integrated submission system
-7. **Footer** - Company information and contact details
+8. **Principles** - Clarity, Longevity, Purpose
+9. **Contact** - Contact form via Netlify Forms
+10. **Footer** - Company information
 
 ### Technical Features
 
-- **RESTful API** with FastAPI
-- **Form Validation** with Pydantic models
-- **CORS Configuration** for secure cross-origin requests
+- **RESTful API** with FastAPI (legacy backend)
+- **Form Validation** with Pydantic models (legacy backend)
+- **CORS Configuration** for secure cross-origin requests (legacy backend)
 - **Responsive Design** with CSS Grid and Flexbox
-- **Smooth Animations** with CSS keyframes
+- **Particle World** with three.js: one particle system that changes shape chapter by chapter
+- **Scroll-Scrubbed Story** with GSAP ScrollTrigger and Lenis
+- **Contact Form** via Netlify Forms
 - **Error Handling** with user-friendly messages
-- **Health Check Endpoint** for monitoring
+- **Health Check Endpoint** for monitoring (legacy backend)
 - **Hot Module Replacement** for rapid development
 
 ---
@@ -101,9 +108,15 @@ Orcapus is a technology company building products through thoughtful technology,
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| **React** | 18.2.0 | UI library |
-| **Vite** | 5.0.8 | Build tool and dev server |
-| **CSS Modules** | - | Component-scoped styling |
+| **React** | 18.3.1 | UI library |
+| **Vite** | 5.4.21 | Build tool and dev server |
+| **three.js** | 0.187.0 | Particle world (WebGL) |
+| **GSAP** | 3.15.1 | ScrollTrigger timeline for the scroll story |
+| **Lenis** | 1.3.30 | Smooth scrolling |
+| **General Sans** | - | UI, body and headline font (self-hosted, Fontshare) |
+| **Instrument Serif** | 5.3.1 | Emphasis font (`@fontsource/instrument-serif`) |
+| **Geist Mono** | 5.3.1 | Readout font (`@fontsource/geist-mono`) |
+| **Plain CSS** | - | Global and per-component stylesheets |
 | **ES6+** | - | Modern JavaScript features |
 
 ---
@@ -135,28 +148,46 @@ orcapus-web/
 │
 ├── frontend/                  # React frontend application
 │   ├── public/
-│   │   ├── logo.png          # Company logo
-│   │   └── hero-video.mp4    # Hero section video
+│   │   ├── logo.png          # Company logo (sampled by the particle world)
+│   │   ├── products/
+│   │   │   └── synkover/     # SynkOver's real logo assets
+│   │   └── _redirects        # Netlify redirects (incl. legacy /api/* proxy)
+│   ├── scripts/
+│   │   └── gen-land-mask.mjs # Generates src/data/land-mask.json
 │   ├── src/
-│   │   ├── components/       # React components
-│   │   │   ├── Hero.jsx      # Landing section
-│   │   │   ├── Hero.css
-│   │   │   ├── About.jsx     # Company info
-│   │   │   ├── About.css
-│   │   │   ├── Engineering.jsx
-│   │   │   ├── Engineering.css
-│   │   │   ├── Building.jsx
-│   │   │   ├── Building.css
-│   │   │   ├── Philosophy.jsx
-│   │   │   ├── Philosophy.css
-│   │   │   ├── Contact.jsx   # Contact form
+│   │   ├── assets/
+│   │   │   └── fonts/        # General Sans (self-hosted, licence included)
+│   │   ├── components/       # Header, Contact form, RevealHeading
+│   │   │   ├── Header.jsx
+│   │   │   ├── Header.css
+│   │   │   ├── Contact.jsx   # Contact form (Netlify Forms)
 │   │   │   ├── Contact.css
-│   │   │   ├── Footer.jsx
-│   │   │   └── Footer.css
+│   │   │   └── RevealHeading.jsx
+│   │   ├── content/          # Chapter copy
+│   │   │   ├── eras.js
+│   │   │   ├── purpose.js
+│   │   │   ├── engineering.js
+│   │   │   └── principles.js
+│   │   ├── data/
+│   │   │   ├── products.js   # Product list (one entry per product)
+│   │   │   └── land-mask.json
+│   │   ├── motion/           # GSAP setup and shared easings
+│   │   ├── story/            # The scroll story
+│   │   │   ├── chapters.js   # Chapter registry and master timeline
+│   │   │   ├── Story.jsx
+│   │   │   ├── Story.css
+│   │   │   ├── ProductImpact.jsx
+│   │   │   ├── EngineeringChapter.jsx
+│   │   │   └── ContactChapter.jsx
+│   │   ├── world/            # The three.js particle world
+│   │   │   ├── World.jsx     # Renderer and render loop
+│   │   │   ├── shaders.js
+│   │   │   ├── worldState.js # Values the timeline tweens
+│   │   │   └── shapes/       # Particle shapes (Earth, brain, graph, logo...)
 │   │   ├── App.jsx           # Main app component
 │   │   ├── main.jsx          # React entry point
-│   │   └── index.css         # Global styles
-│   ├── index.html            # HTML template
+│   │   └── index.css         # Global styles and design tokens
+│   ├── index.html            # HTML template (incl. hidden Netlify form)
 │   ├── package.json          # Node dependencies
 │   ├── package-lock.json
 │   ├── vite.config.js        # Vite configuration
@@ -193,7 +224,7 @@ npm --version     # Should show 9+
 #### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/orcapus-web.git
+git clone https://github.com/orcapusofficial/orcapus-web.git
 cd orcapus-web
 ```
 
@@ -283,9 +314,13 @@ npm run dev
 
 Frontend will be available at: http://localhost:5173
 
+For phone testing on the same Wi-Fi, run `npm run dev:host` and open `http://<your PC's LAN IP>:5173` on the phone. Add `?fps` to the URL for an FPS overlay.
+
 ---
 
 ## API Documentation
+
+> **Note:** The contact form now uses Netlify Forms. This backend API is legacy and will be removed once Netlify Forms is confirmed working in production.
 
 ### Base URL
 
@@ -391,18 +426,15 @@ docker run -p 8000:8000 --env-file .env orcapus-backend
 
 ### Frontend Deployment
 
-#### Option 1: Vercel / Netlify
+#### Option 1: Netlify
 
-```bash
-cd frontend
-npm run build
-# Deploy dist/ folder
-```
+The site deploys on Netlify from `netlify.toml` at the repo root:
 
-**Build Settings:**
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Install Command: `npm install`
+- Build Command: `cd frontend && npm install && npm run build`
+- Publish Directory: `frontend/dist`
+- Pull requests get Netlify deploy previews.
+
+In the Netlify dashboard, enable form detection (Forms) and set up email notifications for the `contact` form.
 
 #### Option 2: Static Hosting
 
@@ -485,12 +517,12 @@ origins = [
 
 #### Contact form not submitting
 
-**Issue**: Network error when submitting form
+**Issue**: The form shows an error message on submit
 
 **Solution**:
-1. Verify backend is running on port 8000
-2. Check `Contact.jsx` API URL matches backend address
-3. Check browser console for specific errors
+1. Netlify Forms only works on a Netlify deploy; on localhost the form always shows the error message
+2. Check that form detection is enabled in the Netlify dashboard and that a form named `contact` is listed under Forms
+3. The hidden static form in `frontend/index.html` must have the same fields as the React form in `Contact.jsx`
 
 #### Port already in use
 

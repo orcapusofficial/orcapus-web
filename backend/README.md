@@ -1,5 +1,7 @@
 # Orcapus Backend
 
+> **Deprecated for the contact form.** The site's contact form now uses Netlify Forms (form `contact`; see the [root README](../README.md#contact-form)). This backend and the `/api/*` proxy will be removed once Netlify Forms is confirmed working in production. Until then, nothing here is deleted.
+
 FastAPI backend service for the Orcapus website.
 
 ## Features

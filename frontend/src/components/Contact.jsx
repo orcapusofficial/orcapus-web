@@ -1,9 +1,11 @@
 /**
  * Contact Component
- * Contact form with backend integration
+ * Contact form, submitted to Netlify Forms (form name "contact"). The
+ * hidden static form in index.html must list the same fields.
  */
 
 import React, { useState } from 'react';
+import RevealHeading from './RevealHeading';
 import './Contact.css';
 
 const Contact = () => {
@@ -35,20 +37,19 @@ const Contact = () => {
     setStatus({ type: '', message: '' });
 
     try {
-      const response = await fetch('/api/contact', {
+      const botField = e.target.elements['bot-field']?.value || '';
+      const response = await fetch('/', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: JSON.stringify(formData)
+        body: new URLSearchParams({ 'form-name': 'contact', ...formData, 'bot-field': botField }).toString()
       });
-
-      const data = await response.json();
 
       if (response.ok) {
         setStatus({
           type: 'success',
-          message: data.message
+          message: 'Your message has been sent to Orcapus.'
         });
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
@@ -56,7 +57,7 @@ const Contact = () => {
       } else {
         setStatus({
           type: 'error',
-          message: data.detail || 'Failed to send message. Please try again.'
+          message: 'Failed to send message. Please try again.'
         });
       }
     } catch (error) {
@@ -72,10 +73,10 @@ const Contact = () => {
   return (
     <section id="contact" className="contact section">
       <div className="container">
-        <h2 className="section-title">Get In Touch</h2>
+        <RevealHeading className="section-title" text="Get In Touch" />
         
         <div className="contact-content">
-          <div className="contact-info">
+          <div className="contact-info" data-reveal="fade">
             <p className="contact-text">
               Interested in working together or learning more about what we're building?
             </p>
@@ -84,7 +85,14 @@ const Contact = () => {
             </p>
           </div>
 
-          <form className="contact-form" onSubmit={handleSubmit}>
+          <form className="contact-form" name="contact" onSubmit={handleSubmit} data-reveal="fade">
+            {/* Honeypot for Netlify Forms: hidden from people and screen readers. */}
+            <div className="visually-hidden" aria-hidden="true">
+              <label>
+                Don't fill this out
+                <input name="bot-field" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
             <div className="form-group">
               <label htmlFor="name">Name</label>
               <input
