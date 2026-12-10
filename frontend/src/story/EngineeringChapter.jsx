@@ -1,5 +1,5 @@
 /**
- * Chapter VII · What We Engineer. A content section that scrolls normally
+ * What We Engineer. A content section that scrolls normally
  * over the dim data-stream world. Rows are readouts: index, then TITLE
  * (Geist Mono), with the description in General Sans.
  * Copy is word for word from the earlier Engineering section.

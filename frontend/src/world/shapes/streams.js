@@ -1,5 +1,5 @@
 /**
- * Chapter VII · slow horizontal data streams, faint and low contrast.
+ * What We Engineer · slow horizontal data streams, faint and low contrast.
  * position.x is a phase in [0, 1) along the stream; the shader advances it on
  * the clock and wraps it across the viewport. position.y / z = the lane.
  * style.w = the lane's speed.

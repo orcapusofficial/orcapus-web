@@ -1,12 +1,14 @@
 /**
  * Story
- * The scroll film. A tall track provides scroll distance for the pinned
- * chapters (Opening to VI; one block each, with an anchor at each chapter
- * start); their copy lives in a fixed stage over the particle world. Chapters
- * VII and VIII (and the footer) are ordinary sections that scroll over the
- * world. One scrubbed master timeline, built from src/story/chapters.js,
- * drives the world, the camera and the copy across all of it: the flow
- * chapters' lengths are measured from their sections.
+ * The scroll film. The document is a sequence (chapters.js `segments`):
+ * each run of pinned chapters is a spacer giving their scroll distance (plus
+ * one viewport, with an anchor at each chapter start), and their copy lives
+ * in a fixed stage over the particle world; the flow chapters (What We
+ * Engineer, Contact and the footer) are ordinary sections that scroll over
+ * the world between them. One scrubbed master timeline, built from
+ * src/story/chapters.js, drives the world, the camera and the copy across
+ * all of it: a flow chapter's length is its section's height, plus one
+ * viewport when a pinned chapter follows (it scrolls fully off first).
  *
  * Timeline units are track units (1 = 1lvh, so the mobile address bar never
  * changes them). On resize (rotation, window height, width) and once the web
@@ -18,7 +20,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap, ScrollTrigger } from '../motion/gsap';
-import { chapters, FIXED_TOTAL } from './chapters';
+import { chapters, segments, flowLength } from './chapters';
 import { eras } from '../content/eras';
 import { purpose } from '../content/purpose';
 import { principles } from '../content/principles';
@@ -26,7 +28,7 @@ import { LOGO } from '../world/logoSpec';
 import { getLenis, startSmoothScroll } from './scroll';
 import { playOpeningIntro } from './openingIntro';
 import Lines from './Lines';
-import ProductOrbit from './ProductOrbit';
+import ProductImpact from './ProductImpact';
 import EngineeringChapter from './EngineeringChapter';
 import ContactChapter from './ContactChapter';
 import './Story.css';
@@ -38,6 +40,10 @@ const LOGO_IMG_STYLE = {
   top: `${(-LOGO.crop[1] / LOGO.cropH) * 100}%`,
 };
 const LOGO_ASPECT = { aspectRatio: `${LOGO.cropW} / ${LOGO.cropH}` };
+
+// The first spacer's size in track units: it measures the lvh unit in px.
+const FIRST_RUN = segments[0].units;
+const FLOW = { engineering: EngineeringChapter, contact: ContactChapter };
 
 /** Groups the paragraph's word masks into visual lines (by vertical position). */
 function paragraphLines(root) {
@@ -90,7 +96,7 @@ const Story = () => {
 
   // Rebuild (keeping the story's progress) when the layout changes.
   useEffect(() => {
-    const unit = () => (trackRef.current ? trackRef.current.offsetHeight / (FIXED_TOTAL + 100) : 0);
+    const unit = () => (trackRef.current ? trackRef.current.offsetHeight / FIRST_RUN : 0);
     // Keep the reader's place as (chapter, fraction of it): flow chapters
     // change length with the viewport, so raw progress could land elsewhere.
     const save = () => {
@@ -131,8 +137,8 @@ const Story = () => {
     const root = rootRef.current;
     const ctx = gsap.context(() => {
       const q = (sel) => root.querySelectorAll(sel);
-      const unitPx = trackRef.current.offsetHeight / (FIXED_TOTAL + 100);
-      const lengths = chapters.map((c) => (c.flow ? root.querySelector(c.flow).offsetHeight / unitPx : c.length));
+      const unitPx = trackRef.current.offsetHeight / FIRST_RUN;
+      const lengths = chapters.map((c) => (c.flow ? flowLength(c, root.querySelector(c.flow).offsetHeight / unitPx) : c.length));
       const total = lengths.reduce((a, b) => a + b, 0);
       const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
       layoutRef.current = { starts, lengths, total };
@@ -197,23 +203,35 @@ const Story = () => {
 
   useEffect(() => () => ScrollTrigger.getAll().forEach((st) => st.kill()), []);
 
-  const fixed = chapters.filter((c) => !c.flow);
-  let offset = 0;
-  const anchors = fixed.map((c) => {
-    const top = offset;
-    offset += c.length;
-    return { id: c.anchor, top };
-  });
-
   const words = purpose.text.split(' ');
 
   return (
     <div ref={rootRef} className="story">
-      <div ref={trackRef} className="story-track" style={{ '--track': FIXED_TOTAL + 100 }}>
-        {anchors.map((a) => (
-          <span key={a.id} id={a.id} className="story-anchor" style={{ '--at': a.top }} />
-        ))}
-      </div>
+      {segments.map((seg, i) => {
+        if (seg.flow) {
+          const Flow = FLOW[seg.flow.id];
+          return (
+            <div key={seg.flow.id} className="story-flow">
+              <Flow />
+            </div>
+          );
+        }
+        let offset = 0;
+        return (
+          <div
+            key={seg.pinned[0].id}
+            ref={i === 0 ? trackRef : undefined}
+            className="story-track"
+            style={{ '--track': seg.units }}
+          >
+            {seg.pinned.map((c) => {
+              const top = offset;
+              offset += c.length;
+              return <span key={c.anchor} id={c.anchor} className="story-anchor" style={{ '--at': top }} />;
+            })}
+          </div>
+        );
+      })}
 
       <div className="story-stage">
         <section className="opening" aria-label="Orcapus">
@@ -285,17 +303,16 @@ const Story = () => {
           </ul>
         </section>
 
-        <section className="products-chapter" aria-label="Products">
-          <p className="products-label readout">Products</p>
+        <section className="products-chapter" aria-labelledby="products-title">
+          <div className="flow-inner">
+            <h2 id="products-title" className="flow-title products-title" data-world-anchor="products-title">
+              <Lines lines={[[{ text: 'Our Products' }]]} />
+            </h2>
+          </div>
         </section>
       </div>
 
-      <ProductOrbit />
-
-      <div className="story-flow">
-        <EngineeringChapter />
-        <ContactChapter />
-      </div>
+      <ProductImpact />
 
 
       {createPortal(

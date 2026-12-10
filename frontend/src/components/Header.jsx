@@ -12,12 +12,12 @@ import './Header.css';
 // in the scroll track; Engineering and Contact are normal sections, so they
 // land below the header.
 const links = [
-  { href: '#about', label: 'About' }, // Chapter IV
-  { href: '#products', label: 'Products' }, // Chapter VI
-  { href: '#engineering', label: 'Engineering', flow: true }, // Chapter VII
-  { href: '#philosophy', label: 'Principles' }, // Chapter V
+  { href: '#about', label: 'About' }, // IV · Why We Exist
+  { href: '#products', label: 'Products' }, // Our Products
+  { href: '#engineering', label: 'Engineering', flow: true }, // What We Engineer
+  { href: '#philosophy', label: 'Principles' }, // Principles
 ];
-const CONTACT = { href: '#contact', flow: true }; // Chapter VIII
+const CONTACT = { href: '#contact', flow: true }; // Contact
 
 const go = (e, link) => {
   if (e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

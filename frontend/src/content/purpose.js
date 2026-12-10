@@ -1,7 +1,7 @@
 /**
  * Chapter IV copy: the "Why We Exist" heading and its first paragraph, word
  * for word from components/Philosophy.jsx. The rest of that section belongs
- * to Chapter V.
+ * to Principles.
  */
 export const purpose = {
   title: 'Why We Exist',

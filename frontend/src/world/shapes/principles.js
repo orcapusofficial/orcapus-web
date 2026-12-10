@@ -1,5 +1,5 @@
 /**
- * Chapter V · Principles. Three calm, ordered fields (the world stays dim so
+ * Principles. Three calm, ordered fields (the world stays dim so
  * the words lead):
  *
  * grid      Clarity: a precise lattice on the z = 0 plane: bright dots at the

@@ -1,6 +1,6 @@
 /**
- * Story Styles: track, fixed stage, chapter copy, product orbit, flow
- * chapters (VII, VIII), footer, HUD.
+ * Story Styles: track, fixed stage, chapter copy, product impact, flow
+ * chapters (What We Engineer, Contact) and footer.
  */
 
 .world {
@@ -265,7 +265,7 @@
   opacity: 0;
 }
 
-/* Chapter V · Principles: one principle at a time, words first; centred. */
+/* Principles: one principle at a time, words first; centred. */
 .principles {
   position: absolute;
   inset: 0;
@@ -317,150 +317,121 @@
   opacity: 0;
 }
 
-/* Chapter VI · Products */
+/* Our Products */
+/* Our Products: the heading in What We Engineer's style and position (same
+   side margin, same max-width column), above the globe and the crater. */
 .products-chapter {
   position: absolute;
-  top: calc(var(--header-h) + 9vh);
-  left: var(--pad-x);
+  top: calc(var(--header-h) + 5vh);
+  left: 0;
+  right: 0;
+  padding: 0 var(--pad-x);
 }
 
-.products-label {
+.products-chapter .flow-title {
+  margin-bottom: 0;
+}
+
+.products-title .ln-inner {
+  --ly: 110;
   opacity: 0;
 }
 
-/* The product system: a crisp layer above the canvas (ProductOrbit.jsx). */
-.orbit {
+/* Our Products · Impact: one link per product on its crater (ProductImpact.jsx).
+   The badge's coloured background and its glow are particles (the World);
+   here only the crisp white mark, the name and the hit area. */
+.impact-layer {
   position: fixed;
   inset: 0;
   z-index: 4;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.orbit-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.orbit-ring {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 1px;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  vector-effect: non-scaling-stroke;
-  transition: stroke 240ms var(--ease-soft);
-}
-
-.orbit-ring.is-hover {
-  stroke: var(--brand);
-}
-
-.orbit-filament {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.2);
-  stroke-width: 1px;
-  transition: stroke 240ms var(--ease-soft);
-}
-
-/* Dashes flowing along the filament, from Orcapus toward the product. */
-.orbit-flow {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.75);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  stroke-dasharray: 2 12;
-  animation: filament-flow 1.4s linear infinite;
-  transition: stroke 240ms var(--ease-soft);
-}
-
-.orbit-filament.is-hover,
-.orbit-flow.is-hover {
-  stroke: var(--brand);
-}
-
-@keyframes filament-flow {
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.orbit-o {
-  position: absolute;
-  z-index: 2;
-  max-width: none;
-  user-select: none;
-}
-
-.orbit-app {
+.impact {
+  --size: 148px;
+  --reveal: 0;
+  --scale: 0.6;
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--icon);
-  height: var(--icon);
-  transform-origin: 50% 50%;
+  width: 0;
+  height: 0;
   color: var(--ink);
   text-decoration: none;
+  pointer-events: none;
   cursor: pointer;
+}
+
+.impact.is-live {
+  pointer-events: auto;
+}
+
+.impact:focus-visible {
   outline: none;
 }
 
-/* The app icon: brand square, the real mark centred, a subtle inner highlight. */
-.orbit-icon {
-  position: relative;
+.impact-badge {
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+.impact:focus-visible .impact-badge {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+}
+
+.impact-mark {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 22%;
-  background: var(--brand);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition: box-shadow 240ms var(--ease-soft);
+  opacity: var(--reveal);
+  scale: var(--scale);
 }
 
-.orbit-icon img {
-  width: 56%;
+.impact-mark img {
+  width: 50%;
   height: auto;
   user-select: none;
-  pointer-events: none;
 }
 
-.orbit-app.is-hover .orbit-icon {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 14px 32px rgba(0, 0, 0, 0.5);
-}
-
-.orbit-app:focus-visible .orbit-icon {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-.orbit-label {
+.impact-name {
   position: absolute;
-  top: calc(100% + 0.7rem);
-  left: 50%;
+  /* Centred under the mark (the mark is half the badge's size). */
+  top: calc(var(--size) / 4 + 16px);
+  left: 0;
   translate: -50% 0;
-  white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  opacity: var(--reveal);
 }
 
-.orbit-arrow {
+@media (max-width: 767.98px) {
+  .impact-name {
+    font-size: 16px;
+  }
+}
+
+.impact-arrow {
   position: absolute;
   left: calc(100% + 0.3em);
   opacity: 0;
-  transition: opacity 200ms var(--ease-soft);
+  transition: opacity 200ms var(--ease-out);
 }
 
-.orbit-app.is-hover .orbit-arrow {
+.impact.is-hover .impact-arrow {
   opacity: 1;
 }
 
-.orbit-flood {
+.impact-flood {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -484,14 +455,14 @@
   height: auto;
 }
 
-/* Flow chapters (VII, VIII): ordinary sections over the dim world. */
+/* Flow chapters (What We Engineer, Contact): ordinary sections over the dim world. */
 .story-flow {
   position: relative;
   z-index: 2;
 }
 
 .chapter-flow {
-  padding: 16vh var(--pad-x) 10vh;
+  padding: clamp(64px, 10vh, 120px) var(--pad-x);
 }
 
 .flow-inner {
@@ -579,18 +550,18 @@
 /* Reveal once on entering (staggered 60ms by useRevealOnEnter). */
 .pre-reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 620ms var(--ease-soft), transform 620ms var(--ease-soft);
+  translate: 0 16px;
+  transition: opacity 620ms var(--ease-soft), translate 620ms var(--ease-soft);
 }
 
 .pre-reveal.is-in {
   opacity: 1;
-  transform: none;
+  translate: none;
 }
 
-/* Chapter VIII · Contact: the existing form, restyled. */
+/* Contact: the existing form, restyled. */
 .contact-chapter .contact {
-  padding-top: 16vh;
+  padding: clamp(64px, 10vh, 120px) 0;
 }
 
 .contact-chapter .form-group label {
@@ -617,44 +588,28 @@
   border-color: var(--accent);
 }
 
-/* Footer: a giant outlined ORCAPUS band drifting sideways, endlessly. */
+/* Footer: full width; the line sits in a centred container, centred on the
+   page (one line on desktop, stacked centred lines on phones). Always visible:
+   no reveal, its own layer above the canvas. */
 .site-footer {
   position: relative;
-  /* The closing Earth rises from the bottom edge: keep the line above it. */
-  padding: 8vh 0 calc(max(9rem, 19vh) + env(safe-area-inset-bottom));
-  overflow: hidden;
+  z-index: 1;
+  width: 100%;
+  padding: 7rem var(--pad-x) calc(2.5rem + env(safe-area-inset-bottom));
 }
 
-.footer-band {
-  overflow: hidden;
-}
-
-.footer-band-track {
+.footer-inner {
   display: flex;
-  width: max-content;
-  animation: band-drift 60s linear infinite;
-}
-
-.footer-band-track span {
-  padding-right: 0.3em;
-  font-family: var(--font-sans);
-  font-size: 22vw;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
-}
-
-@keyframes band-drift {
-  to {
-    transform: translateX(-50%);
-  }
+  justify-content: center;
+  width: 100%;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .footer-line {
-  margin-top: 3rem;
-  padding: 0 var(--pad-x);
+  max-width: none;
+  margin: 0;
+  opacity: 1;
   text-align: center;
 }
 
@@ -664,6 +619,18 @@
 
 .footer-line a:hover {
   color: var(--ink);
+}
+
+@media (max-width: 767.98px) {
+  .footer-line span:not(.footer-sep),
+  .footer-line a {
+    display: block;
+    line-height: 2;
+  }
+
+  .footer-sep {
+    display: none;
+  }
 }
 
 .fps-readout {

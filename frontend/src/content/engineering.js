@@ -1,5 +1,5 @@
 /**
- * Chapter VII copy: word for word from the earlier Engineering section.
+ * What We Engineer copy: word for word from the earlier Engineering section.
  */
 export const engineering = {
   title: 'What We Engineer',
