@@ -1,7 +1,7 @@
 /**
  * RevealHeading
  * Renders the heading text unchanged, with each word in a clip mask so the
- * reveal can raise it line by line (see motion/reveals.js).
+ * reveal can raise it line by line.
  */
 
 import React from 'react';
