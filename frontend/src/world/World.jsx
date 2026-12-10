@@ -1,9 +1,16 @@
 /**
  * World
  * One fixed full-screen canvas behind the page with one THREE.Points cloud
- * (plus one LineSegments for the AI-era mesh edges). Every chapter reuses the
+ * (plus one LineSegments for the AI brain's links). Every chapter reuses the
  * same particles: each shape is uploaded once, and the render loop binds the
  * current pair as aFrom / aTo whenever worldState.from / worldState.to change.
+ *
+ * Shapes that need the web font (".com") or logo.png are built as soon as
+ * those load; everything else is built at start-up.
+ *
+ * Chapter IV places the Earth and the particle logo from the on-screen box of
+ * the logo <img> ([data-world-anchor="logo"]), mapped onto the z = 0 plane
+ * through the current camera, so the particle logo and logo.png coincide.
  *
  * Renders from gsap.ticker, so Lenis, ScrollTrigger and the world share one
  * requestAnimationFrame loop. Skips rendering while the tab is hidden.
@@ -32,15 +39,18 @@ import { vertexShader, fragmentShader, edgeVertexShader, edgeFragmentShader } fr
 import { worldState } from './worldState';
 import { emitFrame } from './frameBus';
 import { mulberry32 } from './rng';
+import { loadLogoSamples } from './logoSamples';
 import {
   buildDust,
   buildEarth,
-  buildBubble,
-  buildMesh,
+  buildDotcom,
+  buildBrain,
   buildQuantum,
   buildSphere,
-  BUBBLE,
-  MESH,
+  buildLogo,
+  sampleText,
+  BRAIN,
+  DOTCOM,
   QUANTUM,
 } from './shapes';
 
@@ -49,11 +59,9 @@ const TAN_HALF = Math.tan(((FOV / 2) * Math.PI) / 180);
 const TILT_Z = (18 * Math.PI) / 180;
 const TILT_X = (9 * Math.PI) / 180;
 const REV_SECONDS = 60;
-const MESH_REV_SECONDS = 90;
-const REMNANT = 0.035;
 
 /** Shader kind per shape (see shaders.js). */
-const KIND = { dust: 0, earth: 1, bubble: 2, mesh: 3, quantum: 4, sphere: 0 };
+const KIND = { dust: 0, earth: 1, earthFull: 1, dotcom: 0, boom: 2, brain: 3, quantum: 4, sphere: 0, oring: 5, logo: 5 };
 
 export function particleBudget() {
   const small = window.innerWidth < 768;
@@ -71,9 +79,10 @@ function layout(w, h) {
     return {
       baseZ,
       earth: new Vector3(Math.min(visW * 0.2, 1.45), 0.05, 0),
-      bubble: new Vector3(0, -1.3, 0),
-      bubbleScale: 1,
-      // Mesh, quantum cloud and calm sphere: right of centre, below the copy.
+      // Chapter I: the ".com" scene
+      stage1: new Vector3(0.1, -0.2, 0),
+      stage1Scale: 1,
+      // Brain, quantum cloud and calm sphere: right of centre, below the copy.
       center: new Vector3(Math.min(visW * 0.2, 1.4), -0.5, 0),
       centerScale: 0.9,
     };
@@ -85,8 +94,8 @@ function layout(w, h) {
   return {
     baseZ,
     earth: new Vector3(0, visH * 0.17, 0),
-    bubble: new Vector3(0, -visH * 0.3, 0),
-    bubbleScale: 0.72,
+    stage1: new Vector3(0, -visH * 0.1, 0),
+    stage1Scale: 0.52,
     center: new Vector3(0, -visH * 0.17, 0),
     centerScale: 0.75,
   };
@@ -100,6 +109,7 @@ const World = () => {
     const mobile = window.innerWidth < 768;
     const count = particleBudget();
     const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    let disposed = false;
 
     let renderer;
     try {
@@ -123,39 +133,38 @@ const World = () => {
     let holdCount = 0;
     for (let i = 0; i < count; i++) {
       aRand[i] = randA();
-      if (aRand[i] < REMNANT) remnantCount++;
-      if (aRand[i] < MESH.hold) holdCount++;
+      if (aRand[i] < DOTCOM.remnant) remnantCount++;
+      if (aRand[i] < BRAIN.hold) holdCount++;
     }
 
-    // Shapes: built once, uploaded once.
-    const rand = mulberry32(20260101);
-    const dust = buildDust(count, rand);
-    const mesh = buildMesh(count, rand, aRand, mobile ? { nodes: 300, maxEdges: 1000 } : { nodes: 520, maxEdges: 2000 });
+    // Shapes built now (each with its own seed).
+    const dust = buildDust(count, mulberry32(20260101));
+    const brain = buildBrain(
+      count,
+      mulberry32(3),
+      aRand,
+      mobile ? { nodes: 300, maxEdges: 1000, sparkles: 16 } : { nodes: 520, maxEdges: 2000, sparkles: 28 }
+    );
     const shapes = {
       dust,
-      earth: buildEarth(count, rand, dust),
-      bubble: buildBubble(count, rand),
-      mesh,
-      quantum: buildQuantum(count, rand),
-      sphere: buildSphere(count, rand),
+      earth: buildEarth(count, mulberry32(20260102), dust),
+      brain,
+      quantum: buildQuantum(count, mulberry32(5)),
+      sphere: buildSphere(count, mulberry32(6)),
+      earthFull: buildEarth(count, mulberry32(20260102), dust, 1),
     };
-    const attrs = {};
-    Object.entries(shapes).forEach(([name, s]) => {
-      const position = new BufferAttribute(s.position, 3);
-      attrs[name] = {
-        position,
-        alt: s.alt ? new BufferAttribute(s.alt, 3) : position,
-        style: new BufferAttribute(s.style, 4),
-      };
-    });
+    let dotcomGiant = 0;
+    let logoInfo = null;
 
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', attrs.earth.position); // draw count only
+    geometry.setAttribute('position', new BufferAttribute(shapes.earth.position, 3)); // draw count only
     geometry.setAttribute('aRand', new BufferAttribute(aRand, 1));
 
+    const attrs = {};
     let bound = { from: null, to: null };
     const bind = (from, to) => {
-      if (bound.from === from && bound.to === to) return;
+      if (!attrs[from] || !attrs[to]) return false;
+      if (bound.from === from && bound.to === to) return true;
       geometry.setAttribute('aFrom', attrs[from].position);
       geometry.setAttribute('aFromAlt', attrs[from].alt);
       geometry.setAttribute('aStyleFrom', attrs[from].style);
@@ -163,6 +172,7 @@ const World = () => {
       geometry.setAttribute('aToAlt', attrs[to].alt);
       geometry.setAttribute('aStyleTo', attrs[to].style);
       bound = { from, to };
+      return true;
     };
 
     const ringTilts = QUANTUM.rings.map((r) => new Matrix4().makeRotationFromEuler(new Euler(...r.tilt, 'YXZ')));
@@ -186,10 +196,10 @@ const World = () => {
       uToScale: { value: new Vector3(1, 1, 1) },
       uFromOffset: { value: new Vector3() },
       uToOffset: { value: new Vector3() },
-      uRemnant: { value: REMNANT },
-      uHold: { value: MESH.hold },
+      uRemnant: { value: DOTCOM.remnant },
+      uHold: { value: BRAIN.hold },
       uGravity: { value: worldState.gravity },
-      uBurstY: { value: BUBBLE.burstCenterY },
+      uDot: { value: new Vector3() },
     };
 
     const material = new ShaderMaterial({
@@ -201,19 +211,18 @@ const World = () => {
       depthTest: false,
       blending: AdditiveBlending,
     });
-
     const points = new Points(geometry, material);
     points.frustumCulled = false;
     scene.add(points);
 
-    // Mesh edges: one LineSegments, drawn only while the mesh is on screen.
+    // Brain links: one LineSegments, drawn only while the brain is on screen.
     const eg = new BufferGeometry();
-    eg.setAttribute('position', new BufferAttribute(mesh.edges.position, 3));
-    eg.setAttribute('aT', new BufferAttribute(mesh.edges.t, 1));
-    eg.setAttribute('aEdge', new BufferAttribute(mesh.edges.rand, 1));
-    eg.setAttribute('aCore', new BufferAttribute(mesh.edges.core, 1));
-    eg.setAttribute('aHash', new BufferAttribute(mesh.edges.hash, 1));
-    eg.setAttribute('aHash2', new BufferAttribute(mesh.edges.hash2, 1));
+    eg.setAttribute('position', new BufferAttribute(brain.edges.position, 3));
+    eg.setAttribute('aT', new BufferAttribute(brain.edges.t, 1));
+    eg.setAttribute('aEdge', new BufferAttribute(brain.edges.rand, 1));
+    eg.setAttribute('aCore', new BufferAttribute(brain.edges.core, 1));
+    eg.setAttribute('aHash', new BufferAttribute(brain.edges.hash, 1));
+    eg.setAttribute('aHash2', new BufferAttribute(brain.edges.hash2, 1));
     const edgeUniforms = {
       uMeshRot: uniforms.uMeshRot,
       uScale: { value: new Vector3(1, 1, 1) },
@@ -240,6 +249,11 @@ const World = () => {
     scene.add(edges);
 
     let lay = layout(window.innerWidth, window.innerHeight);
+    let anchor = null; // on-screen box of the logo <img> wrapper
+    const readAnchor = () => {
+      const el = document.querySelector('[data-world-anchor="logo"]');
+      anchor = el ? el.getBoundingClientRect() : null;
+    };
     const resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -247,42 +261,113 @@ const World = () => {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       lay = layout(w, h);
+      readAnchor();
     };
     resize();
     window.addEventListener('resize', resize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readAnchor) : null;
+    const observeAnchor = () => {
+      const el = document.querySelector('[data-world-anchor="logo"]');
+      if (el && ro) ro.observe(el);
+      readAnchor();
+    };
 
-    // Upload every shape now (nothing drawn), so no chapter hitches on first use.
-    geometry.setDrawRange(0, 0);
-    const names = Object.keys(shapes);
-    for (let k = 0; k < names.length; k += 2) {
-      bind(names[k], names[Math.min(k + 1, names.length - 1)]);
+    // Upload a shape now (nothing drawn), so no chapter hitches on first use.
+    const addShape = (name, s) => {
+      const position = new BufferAttribute(s.position, 3);
+      attrs[name] = {
+        position,
+        alt: s.alt ? new BufferAttribute(s.alt, 3) : position,
+        style: new BufferAttribute(s.style, 4),
+      };
+      shapes[name] = s;
+      geometry.setDrawRange(0, 0);
+      bind(name, name);
       renderer.render(scene, camera);
-    }
-    geometry.setDrawRange(0, Infinity);
-    bind(worldState.from, worldState.to);
+      geometry.setDrawRange(0, Infinity);
+    };
+    Object.entries(shapes).forEach(([name, s]) => addShape(name, s));
+    bound = { from: null, to: null };
+
+    // Shapes that wait for the font and the logo image.
+    (async () => {
+      try {
+        await document.fonts.load('500 360px "General Sans"');
+      } catch (e) {
+        /* fall back to whatever font the canvas has */
+      }
+      if (disposed) return;
+      const dc = buildDotcom(count, mulberry32(11), aRand, dust, sampleText('.com'));
+      addShape('dotcom', dc.dotcom);
+      addShape('boom', dc.boom);
+      dotcomGiant = dc.dotcom.joined;
+      uniforms.uDot.value.set(...dc.dotCenter);
+      bound = { from: null, to: null };
+
+      const samples = await loadLogoSamples();
+      if (disposed) return;
+      const lg = buildLogo(count, mulberry32(13), shapes.earthFull, samples);
+      addShape('oring', lg.oring);
+      addShape('logo', lg.logo);
+      logoInfo = samples;
+      bound = { from: null, to: null };
+      observeAnchor();
+    })().catch((err) => console.warn('Particle shapes could not be built.', err));
+
+    // Screen px → world point on the z = 0 plane, through the current camera.
+    const toWorld = (px, py, out) => {
+      const halfH = camera.position.z * TAN_HALF;
+      const halfW = halfH * camera.aspect;
+      out.x = ((px / window.innerWidth) * 2 - 1) * halfW;
+      out.y = camera.position.y + (1 - (py / window.innerHeight) * 2) * halfH;
+      out.z = 0;
+      return out;
+    };
+    const logoOffset = new Vector3();
+    const logoScale = new Vector3(1, -1, 1);
+    const logoCorner = new Vector3();
+    const oCenter = new Vector3();
+    let oRadius = 1;
+    const placeLogo = () => {
+      if (!anchor) readAnchor();
+      if (!anchor || !logoInfo) {
+        logoOffset.copy(lay.center);
+        logoScale.set(1, -1, 1);
+        oCenter.copy(lay.center);
+        oRadius = lay.centerScale;
+        return;
+      }
+      toWorld(anchor.left, anchor.top, logoOffset);
+      toWorld(anchor.right, anchor.bottom, logoCorner);
+      logoScale.set(logoCorner.x - logoOffset.x, logoCorner.y - logoOffset.y, 1);
+      oCenter.set(logoOffset.x + logoInfo.center[0] * logoScale.x, logoOffset.y + logoInfo.center[1] * logoScale.y, 0);
+      oRadius = logoInfo.rCres * logoScale.x;
+    };
 
     // Per-shape placement and effect for the current state.
     const scaleOf = (name, out) => {
       const s = worldState;
-      if (name === 'bubble') {
-        const k = s.bubbleSwell * lay.bubbleScale;
-        return out.set(k, k * s.bubbleRise, k);
-      }
-      if (name === 'mesh') return out.setScalar(lay.centerScale * s.meshScale);
+      if (name === 'dotcom' || name === 'boom') return out.setScalar(lay.stage1Scale);
+      if (name === 'brain') return out.setScalar(lay.centerScale * 0.82 * s.meshScale);
       if (name === 'quantum' || name === 'sphere') return out.setScalar(lay.centerScale);
+      if (name === 'earthFull') return out.setScalar(oRadius * s.earthScale);
+      if (name === 'oring' || name === 'logo') return out.copy(logoScale);
       return out.set(1, 1, 1);
     };
     const offsetOf = (name, out) => {
       if (name === 'earth') return out.copy(lay.earth);
-      if (name === 'bubble') return out.copy(lay.bubble);
-      if (name === 'mesh' || name === 'quantum' || name === 'sphere') return out.copy(lay.center);
+      if (name === 'dotcom' || name === 'boom') return out.copy(lay.stage1);
+      if (name === 'brain' || name === 'quantum' || name === 'sphere') return out.copy(lay.center);
+      if (name === 'earthFull') return out.copy(oCenter);
+      if (name === 'oring' || name === 'logo') return out.copy(logoOffset);
       return out.set(0, 0, 0);
     };
     const fxOf = (name, out) => {
       const s = worldState;
-      if (name === 'bubble') return out.set(s.burst, 0, 0, 0);
-      if (name === 'mesh') return out.set(s.dissolve, s.frenzy, 0, 0);
+      if (name === 'boom') return out.set(s.burst, s.spike, s.crash, s.chartFade);
+      if (name === 'brain') return out.set(s.dissolve, s.frenzy, s.sparkle, 0);
       if (name === 'quantum') return out.set(s.superpos, s.breath, 0, 0);
+      if (name === 'oring' || name === 'logo') return out.set(s.logoFade, 0, 0, 0);
       return out.set(0, 0, 0, 0);
     };
     // How many particles have joined the shape's structure right now.
@@ -290,8 +375,12 @@ const World = () => {
       const s = worldState;
       if (name === 'dust') return 0;
       if (name === 'earth') return shapes.earth.joined;
-      if (name === 'bubble') return count + (remnantCount - count) * Math.min(1, Math.pow(s.burst, 0.7));
-      if (name === 'mesh') return count + (holdCount - count) * Math.min(1, Math.pow(s.dissolve, 0.8));
+      if (name === 'dotcom') return dotcomGiant;
+      if (name === 'boom') return count + (remnantCount - count) * Math.min(1, Math.pow(s.burst, 0.7));
+      if (name === 'brain') {
+        const base = count - brain.sparkleN * (1 - Math.min(1, s.sparkle));
+        return base + (holdCount - base) * Math.min(1, Math.pow(s.dissolve, 0.8));
+      }
       return count;
     };
 
@@ -308,9 +397,9 @@ const World = () => {
     const fpsLog = [];
 
     const m4 = new Matrix4();
-    const tilt4 = new Matrix4().makeRotationZ(-TILT_Z).multiply(new Matrix4().makeRotationX(TILT_X));
+    const tilt4 = new Matrix4();
+    const tiltX4 = new Matrix4();
     let spinAngle = 0;
-    let meshAngle = 0;
     let pulsePhase = 0;
     const ringAngles = [0, 0, 0];
     let last = performance.now();
@@ -325,13 +414,22 @@ const World = () => {
       const s = worldState;
       const t = (now - start) / 1000;
 
-      bind(s.from, s.to);
+      // Camera: scroll-driven dolly and look height, plus a slow breath.
+      const z = lay.baseZ * s.camDolly + Math.sin(t * 0.35) * 0.06 * s.camBreath;
+      camera.position.set(0, s.camLookY + Math.sin(t * 0.27) * 0.03 * s.camBreath, z);
+      camera.lookAt(0, s.camLookY, 0);
+      placeLogo();
+
+      const ok = bind(s.from, s.to);
       const mix = s.from === 'dust' ? s.gather : s.mix;
 
+      // Earth spin; `lock` unwinds it to face the camera, upright and still.
       spinAngle += dt * ((Math.PI * 2) / REV_SECONDS) * s.spinSpeed;
-      uniforms.uSpin.value.setFromMatrix4(m4.makeRotationY(spinAngle).premultiply(tilt4));
-      meshAngle += dt * ((Math.PI * 2) / MESH_REV_SECONDS);
-      uniforms.uMeshRot.value.setFromMatrix4(m4.makeRotationY(meshAngle));
+      const unlock = 1 - s.lock;
+      const wrapped = Math.atan2(Math.sin(spinAngle), Math.cos(spinAngle));
+      tilt4.makeRotationZ(-TILT_Z * unlock).multiply(tiltX4.makeRotationX(TILT_X * unlock));
+      uniforms.uSpin.value.setFromMatrix4(m4.makeRotationY(wrapped * unlock).premultiply(tilt4));
+      uniforms.uMeshRot.value.setFromMatrix4(m4.makeRotationY(Math.sin(t * 0.18) * 0.22));
       QUANTUM.rings.forEach((r, i) => {
         ringAngles[i] += dt * r.speed * s.ringSpeed;
         uniforms[`uRing${i}`].value.setFromMatrix4(m4.makeRotationY(ringAngles[i]).premultiply(ringTilts[i]));
@@ -350,16 +448,17 @@ const World = () => {
       scaleOf(s.to, uniforms.uToScale.value);
       offsetOf(s.from, uniforms.uFromOffset.value);
       offsetOf(s.to, uniforms.uToOffset.value);
+      points.visible = ok;
 
-      // Edges: only while the mesh is one side of the pair.
+      // Links: only while the brain is one side of the pair.
       let presence = 0;
-      if (s.to === 'mesh') presence = 1;
-      else if (s.from === 'mesh') presence = 1 - Math.min(1, mix / 0.15);
-      edges.visible = presence > 0 && (s.edgesCore > 0 || s.edgesAll > 0);
+      if (s.to === 'brain') presence = 1;
+      else if (s.from === 'brain') presence = 1 - Math.min(1, mix / 0.15);
+      edges.visible = ok && presence > 0 && (s.edgesCore > 0 || s.edgesAll > 0);
       if (edges.visible) {
         pulsePhase += dt * (0.25 + s.frenzy * 1.6);
-        scaleOf('mesh', edgeUniforms.uScale.value);
-        offsetOf('mesh', edgeUniforms.uOffset.value);
+        scaleOf('brain', edgeUniforms.uScale.value);
+        offsetOf('brain', edgeUniforms.uOffset.value);
         edgeUniforms.uPresence.value = presence;
         edgeUniforms.uAlphaCore.value = s.edgesCore;
         edgeUniforms.uAlphaAll.value = s.edgesAll;
@@ -368,16 +467,13 @@ const World = () => {
         edgeUniforms.uPulsePhase.value = pulsePhase;
       }
 
-      // Camera: scroll-driven dolly and look height, plus a slow breath.
-      const z = lay.baseZ * s.camDolly + Math.sin(t * 0.35) * 0.06;
-      camera.position.set(0, s.camLookY + Math.sin(t * 0.27) * 0.03, z);
-      camera.lookAt(0, s.camLookY, 0);
-
       renderer.render(scene, camera);
 
-      const joinedFrom = joinedOf(s.from);
-      const joinedTo = joinedOf(s.to);
-      emitFrame(Math.round(joinedFrom + (joinedTo - joinedFrom) * mix), count);
+      if (ok) {
+        const joinedFrom = joinedOf(s.from);
+        const joinedTo = joinedOf(s.to);
+        emitFrame(Math.round(joinedFrom + (joinedTo - joinedFrom) * mix), count);
+      }
 
       fpsFrames++;
       if (now - fpsSince >= 500) {
@@ -387,7 +483,7 @@ const World = () => {
         const avg = fpsLog.reduce((a, b) => a + b, 0) / fpsLog.length;
         window.__orcapusFps = { now: fps, avg, samples: fpsLog.length };
         if (fpsEl) {
-          fpsEl.textContent = `${fps.toFixed(0)} FPS · AVG ${avg.toFixed(0)} · ${count.toLocaleString('en-US')} PTS · ${mesh.edges.count} EDGES · DPR ${pixelRatio}`;
+          fpsEl.textContent = `${fps.toFixed(0)} FPS · AVG ${avg.toFixed(0)} · ${count.toLocaleString('en-US')} PTS · ${brain.edges.count} LINKS · DPR ${pixelRatio}`;
         }
         fpsFrames = 0;
         fpsSince = now;
@@ -396,8 +492,10 @@ const World = () => {
     gsap.ticker.add(tick);
 
     return () => {
+      disposed = true;
       gsap.ticker.remove(tick);
       window.removeEventListener('resize', resize);
+      ro?.disconnect();
       fpsEl?.remove();
       geometry.dispose();
       eg.dispose();

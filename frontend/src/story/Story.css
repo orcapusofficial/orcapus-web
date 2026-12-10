@@ -132,6 +132,76 @@
   line-height: 1.05;
 }
 
+/* Chapter IV · Purpose: logo centred in the upper part, copy below it. */
+.purpose {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--header-h) + 6vh) var(--pad-x) 0;
+}
+
+.purpose-logo {
+  position: relative;
+  width: min(68vw, 860px, 150vh);
+  overflow: hidden;
+  flex: none;
+}
+
+.purpose-logo-img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  opacity: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+.purpose-copy {
+  /* The Earth (up to 1.2 crescent radii) reaches ~0.016 box widths below the
+     logo box, so this keeps the copy clear of it at every step. */
+  margin-top: max(6vh, calc(min(68vw, 860px, 150vh) * 0.06));
+  width: min(100%, 760px);
+  text-align: center;
+}
+
+.purpose-title {
+  font-family: var(--font-sans);
+  font-size: clamp(40px, 5.5vw, 88px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  color: var(--ink);
+  margin-bottom: 1.25rem;
+}
+
+.purpose-text {
+  max-width: 58ch;
+  margin: 0 auto;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.purpose-text .wm {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.purpose-text .wi {
+  display: inline-block;
+}
+
+/* Hidden until the master timeline reveals them. */
+.purpose .ln-inner,
+.purpose-text .wi {
+  transform: translateY(110%);
+}
+
 /* HUD */
 .readout {
   font-family: var(--font-mono);
@@ -152,11 +222,6 @@
 
 .hud-item {
   position: absolute;
-}
-
-.hud-coords {
-  top: calc(var(--header-h) + env(safe-area-inset-top) + 6px);
-  left: var(--pad-x);
 }
 
 .hud-plate {
@@ -211,15 +276,23 @@
 }
 
 @media (max-width: 767.98px) {
+  .purpose {
+    padding-top: calc(var(--header-h) + 5vh);
+  }
+
+  .purpose-logo {
+    width: 86vw;
+  }
+
+  .purpose-copy {
+    margin-top: max(5vh, calc(86vw * 0.06));
+  }
+
   .opening {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 
   .era {
     top: calc(var(--header-h) + 6vh);
-  }
-
-  .hud-coords {
-    top: calc(var(--header-h) + env(safe-area-inset-top) + 2px);
   }
 }

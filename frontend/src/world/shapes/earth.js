@@ -9,10 +9,10 @@ import { isLand } from '../landMask';
 export const EARTH_SHARE = 0.7;
 const OCEAN_KEEP = 0.2; // fraction of ocean candidates kept
 
-export function buildEarth(count, rand, dust) {
+export function buildEarth(count, rand, dust, share = EARTH_SHARE) {
   const position = new Float32Array(count * 3);
   const style = new Float32Array(count * 4);
-  const onSphere = Math.floor(count * EARTH_SHARE);
+  const onSphere = Math.floor(count * share);
 
   // Land is ~29% of the sphere. Size the candidate set so that all land plus
   // OCEAN_KEEP of the ocean is roughly onSphere points.

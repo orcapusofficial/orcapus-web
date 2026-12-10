@@ -9,12 +9,16 @@
  * scrubbing backwards is exact.
  *
  *   kind 1 earth    spin + tilt (style.w = 1), rim light on the left limb
- *   kind 2 bubble   fx.x burst: radial flight + gravity + fade; a remnant stays
- *   kind 3 mesh     fx.x dissolve: nodes drift away and fade, the held core
- *                   stays; fx.y frenzy shimmer. style.w = node hash
+ *   kind 2 boom     ".com" letters, copies and the chart line. fx.x burst
+ *                   (shatter + gravity; the remnant stays as the dot),
+ *                   fx.y chart spike, fx.z crash, fx.w chart fade
+ *   kind 3 brain    fx.x dissolve: nodes drift away and fade, the held core
+ *                   stays; fx.y frenzy shimmer; fx.z sparkles pop in.
+ *                   style.w = node hash, or 2 + order for a sparkle
  *   kind 4 quantum  style.w 2..4 = orbital ring (each rotates on its own);
  *                   fx.x superposition: flicker between aTo and aToAlt;
  *                   fx.y breathing
+ *   kind 5 logo     fx.x fade (the crisp logo.png takes over)
  *
  * Then divergence-free flow drift (ABC flow) × uNoise, size attenuation.
  * Fragment: soft round dot, white → #09B264.
@@ -61,7 +65,7 @@ uniform vec3 uToOffset;
 uniform float uRemnant;
 uniform float uHold;
 uniform float uGravity;
-uniform float uBurstY;
+uniform vec3 uDot;
 
 varying float vAlpha;
 varying float vColorMix;
@@ -91,20 +95,40 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
   }
 
   if (kind > 1.5 && kind < 2.5) {
-    // Bubble, with the burst
+    // Dot-com boom: chart line (style.w = 2 + u), letters and copies (w = 0)
+    if (st.w > 1.5) {
+      float u = st.w - 2.0;
+      // 55–70%: the run-up's last stretch spikes to its peak.
+      p.y += fx.y * 0.55 * smoothstep(0.5, 0.8, min(u, 0.8));
+      float vis = 1.0;
+      if (u > 0.8) {
+        // The crash: particles waiting at the peak draw the plunge, in order.
+        float cu = (u - 0.8) / 0.2;
+        float k = clamp((fx.z - cu * 0.6) / 0.4, 0.0, 1.0);
+        vec3 tgt = alt;
+        tgt.y += fx.y * 0.55 * max(0.0, 1.0 - cu * 3.0);
+        p = mix(p, tgt, k);
+        vis = mix(0.12, 1.0, k);
+      }
+      alpha *= vis * (1.0 - fx.w);
+      outP = p * scale + offset;
+      return;
+    }
     vec3 w = p * scale + offset;
     if (fx.x > 0.0) {
-      vec3 c = offset + vec3(0.0, uBurstY * scale.y, 0.0);
+      // The burst: letters shatter and fall. The remnant stays as the dot.
+      vec3 c = offset;
       vec3 d = w - c;
       if (aRand < uRemnant) {
         float k = smoothstep(0.0, 1.0, fx.x);
-        w = mix(w, c + d * 0.16 + vec3(0.0, -0.35, 0.0), k);
-        alpha *= mix(1.0, 0.6, k);
+        vec3 dc = uDot * scale + offset;
+        w = mix(w, dc + (w - dc) * 0.75, k);
+        alpha *= mix(1.0, 0.45, k);
       } else {
         vec3 h = vec3(fract(aRand * 13.13), fract(aRand * 7.77), fract(aRand * 3.31)) - 0.5;
-        vec3 dir = normalize(d + h * 0.6 + vec3(0.0, 0.25, 0.0));
+        vec3 dir = normalize(d + h * 0.9 + vec3(0.0, 0.2, 0.0));
         float bt = clamp((fx.x - fract(aRand * 5.37) * 0.22) / 0.78, 0.0, 1.0);
-        float speed = 2.4 + fract(aRand * 17.71) * 4.0;
+        float speed = 1.6 + fract(aRand * 17.71) * 3.2;
         w += dir * speed * bt - vec3(0.0, uGravity * bt * bt, 0.0);
         alpha *= 1.0 - smoothstep(0.2, 0.95, bt);
       }
@@ -114,7 +138,16 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
   }
 
   if (kind > 2.5 && kind < 3.5) {
-    // Neural mesh, with the dissolve
+    // AI brain network (style.w = node hash) and sparkles (style.w = 2 + order)
+    if (st.w > 1.5) {
+      float o = st.w - 2.0;
+      float a = clamp((fx.z - o * 0.85) / 0.15, 0.0, 1.0);
+      float pop = a * (1.0 + 0.35 * sin(a * 3.14159));
+      vec3 q = alt + (p - alt) * pop;
+      outP = q * scale + offset;
+      alpha *= a * (1.0 - smoothstep(0.0, 0.3, fx.x)) * (0.75 + 0.25 * sin(uTime * 5.0 + o * 40.0));
+      return;
+    }
     p = uMeshRot * p;
     vec3 w = p * scale + offset;
     alpha *= 1.0 + fx.y * 0.7 * sin(uTime * (12.0 + st.w * 18.0) + st.w * 60.0);
@@ -124,6 +157,13 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
       alpha *= fade;
     }
     outP = w;
+    return;
+  }
+
+  if (kind > 4.5) {
+    // Logo (u, v in the crop box; scale/offset map it onto the <img> box)
+    alpha *= 1.0 - fx.x;
+    outP = p * scale + offset;
     return;
   }
 

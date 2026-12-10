@@ -1,7 +1,6 @@
 /**
  * Hud
  * Thin monospace readouts pinned to the viewport corners:
- *   top-left     coordinates (Chennai)
  *   bottom-left  the active chapter plate, with a green dot
  *   bottom-right live particle counter
  * Updated from the World's render loop (no React re-renders per frame).
@@ -34,7 +33,6 @@ const Hud = ({ plates }) => {
 
   return (
     <div className="hud" aria-hidden="true">
-      <div className="hud-item hud-coords readout">13.0827° N · 80.2707° E</div>
       <div className="hud-item hud-plate readout">
         <span className="hud-dot" />
         <span ref={plateRef}>{plates[0]}</span>
