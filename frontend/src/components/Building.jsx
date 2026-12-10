@@ -28,7 +28,6 @@ const Building = () => {
               <li 
                 key={index} 
                 className="building-item"
-                style={{ animationDelay: `${index * 0.1}s` }}
               >
                 <span className="building-marker">→</span>
                 {project}

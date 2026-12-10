@@ -39,7 +39,6 @@ const Engineering = () => {
             <div 
               key={index} 
               className="engineering-card"
-              style={{ animationDelay: `${index * 0.1}s` }}
             >
               <h3 className="engineering-card-title">{capability.title}</h3>
               <p className="engineering-card-description">{capability.description}</p>
