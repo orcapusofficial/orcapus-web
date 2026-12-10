@@ -4,9 +4,9 @@
  * every frame. Plain numbers and strings, so GSAP can tween and set them and
  * scrubbing backwards reverts them exactly.
  *
- * Effects belong to shapes (burst/spike/crash → boom, dissolve/frenzy/sparkle
- * → brain, superpos/breath → quantum, logoFade → logo), so they stay in force
- * while that shape is either side of the current pair.
+ * Effects belong to shapes (burst/spike/crash → boom, frenzy → brain,
+ * grow/dissolve/frenzy → graph, superpos/breath → quantum, logoFade → logo),
+ * so they stay in force while that shape is either side of the current pair.
  */
 
 export const worldState = {
@@ -28,11 +28,11 @@ export const worldState = {
   burst: 0,
   gravity: 2.4,
 
-  // Chapter II · AI brain
+  // Chapter II · AI brain, then the knowledge graph
   meshScale: 0.85,
   frenzy: 0,
-  sparkle: 0,
-  dissolve: 0,
+  grow: 0,     // graph: clusters sprout outward as this runs 0 → 1
+  dissolve: 0, // graph: nodes drift away, links snap; the root holds
   edgesCore: 0, // held-network edges
   edgesAll: 0,  // every edge
 
@@ -46,10 +46,18 @@ export const worldState = {
   logoFade: 0,     // particle logo fades as logo.png fades in
 
   // Camera: distance multiplier on the layout's base distance, look height,
-  // and how much it breathes (0 in Chapter IV, so the logo lines up exactly).
+  // focus (0 = centre, 1 = looking straight at the brain / graph), and how
+  // much it breathes (0 from Chapter IV on, so screen-anchored things line up).
   camDolly: 1,
   camLookY: 0,
+  camFocus: 0,
   camBreath: 1,
+
+  // Whole-world brightness (dimmer in Chapter V, so the words lead).
+  dim: 1,
+
+  // Chapter VI · product moons are formed and clickable above 0.5.
+  moonPresence: 0,
 
   // HUD
   plate: 0,

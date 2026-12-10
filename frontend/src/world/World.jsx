@@ -1,16 +1,19 @@
 /**
  * World
  * One fixed full-screen canvas behind the page with one THREE.Points cloud
- * (plus one LineSegments for the AI brain's links). Every chapter reuses the
- * same particles: each shape is uploaded once, and the render loop binds the
+ * (plus one LineSegments for the AI chapter's links: the brain's and the
+ * knowledge graph's, within one edge budget). Every chapter reuses the same
+ * particles: each shape is uploaded once, and the render loop binds the
  * current pair as aFrom / aTo whenever worldState.from / worldState.to change.
  *
- * Shapes that need the web font (".com") or logo.png are built as soon as
- * those load; everything else is built at start-up.
+ * Shapes that need the web font (".com"), logo.png or the product marks are
+ * built as soon as those load; everything else is built at start-up.
  *
- * Chapter IV places the Earth and the particle logo from the on-screen box of
- * the logo <img> ([data-world-anchor="logo"]), mapped onto the z = 0 plane
- * through the current camera, so the particle logo and logo.png coincide.
+ * Screen-anchored placement (mapped through the current camera onto z = 0):
+ *   Chapter I    the ".com" scene fits the space below the Chapter I copy
+ *   Chapter IV   the Earth and particle logo sit on the logo <img>'s box
+ *   Chapter VI   each product moon reports its on-screen position (moons.js)
+ *                so a real link can follow it
  *
  * Renders from gsap.ticker, so Lenis, ScrollTrigger and the world share one
  * requestAnimationFrame loop. Skips rendering while the tab is hidden.
@@ -22,6 +25,7 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  Color,
   Euler,
   LineSegments,
   Matrix3,
@@ -38,19 +42,30 @@ import { gsap } from '../motion/gsap';
 import { vertexShader, fragmentShader, edgeVertexShader, edgeFragmentShader } from './shaders';
 import { worldState } from './worldState';
 import { emitFrame } from './frameBus';
+import { moon, emitMoons, BURST_MS } from './moons';
 import { mulberry32 } from './rng';
 import { loadLogoSamples } from './logoSamples';
+import { sampleImage } from './imageSamples';
+import { products } from '../data/products';
 import {
   buildDust,
   buildEarth,
   buildDotcom,
   buildBrain,
+  buildGraph,
   buildQuantum,
   buildSphere,
   buildLogo,
+  buildGrid,
+  buildRings,
+  buildConverge,
+  buildOrbit,
+  buildStreams,
   sampleText,
   BRAIN,
   DOTCOM,
+  GRID,
+  ORBIT,
   QUANTUM,
 } from './shapes';
 
@@ -61,7 +76,28 @@ const TILT_X = (9 * Math.PI) / 180;
 const REV_SECONDS = 60;
 
 /** Shader kind per shape (see shaders.js). */
-const KIND = { dust: 0, earth: 1, earthFull: 1, dotcom: 0, boom: 2, brain: 3, quantum: 4, sphere: 0, oring: 5, logo: 5 };
+const KIND = {
+  dust: 0,
+  earth: 1,
+  earthFull: 1,
+  earthEnd: 1,
+  dotcom: 0,
+  boom: 2,
+  brain: 3,
+  graph: 6,
+  quantum: 4,
+  sphere: 0,
+  oring: 5,
+  logo: 5,
+  grid: 0,
+  rings: 7,
+  converge: 8,
+  orbit: 9,
+  streams: 10,
+};
+
+// Chapter I scene bounds in its local units (".com", copies, chart incl. spike).
+const STAGE1 = { x0: -2.95, x1: 2.95, y0: -1.68, y1: 1.5 };
 
 export function particleBudget() {
   const small = window.innerWidth < 768;
@@ -77,14 +113,18 @@ function layout(w, h) {
     const visH = 2 * baseZ * TAN_HALF;
     const visW = visH * aspect;
     return {
+      portrait: false,
       baseZ,
       earth: new Vector3(Math.min(visW * 0.2, 1.45), 0.05, 0),
-      // Chapter I: the ".com" scene
-      stage1: new Vector3(0.1, -0.2, 0),
-      stage1Scale: 1,
-      // Brain, quantum cloud and calm sphere: right of centre, below the copy.
+      // Brain, graph, quantum cloud, calm sphere and Chapter V's focus point:
+      // right of centre, below the copy.
       center: new Vector3(Math.min(visW * 0.2, 1.4), -0.5, 0),
       centerScale: 0.9,
+      orbit: new Vector3(0.2, -0.2, 0),
+      oRadius: 0.42,
+      moonR: 1.35,
+      moonSize: 0.34,
+      endEarthScale: 0.42,
     };
   }
   // Portrait: Earth ~78% of the width, in the upper part of the screen.
@@ -92,12 +132,16 @@ function layout(w, h) {
   const visH = visW / aspect;
   const baseZ = visH / 2 / TAN_HALF;
   return {
+    portrait: true,
     baseZ,
     earth: new Vector3(0, visH * 0.17, 0),
-    stage1: new Vector3(0, -visH * 0.1, 0),
-    stage1Scale: 0.52,
     center: new Vector3(0, -visH * 0.17, 0),
     centerScale: 0.75,
+    orbit: new Vector3(0, -visH * 0.08, 0),
+    oRadius: 0.4,
+    moonR: 0.88, // + the mark's half-size at 1.4x hover stays inside the half-width (1.28)
+    moonSize: 0.32,
+    endEarthScale: 0.5,
   };
 }
 
@@ -137,24 +181,27 @@ const World = () => {
       if (aRand[i] < BRAIN.hold) holdCount++;
     }
 
-    // Shapes built now (each with its own seed).
+    // Shapes built now (each with its own seed). The brain and the graph share
+    // the edge budget: 2,000 links on desktop, 1,000 on phones.
     const dust = buildDust(count, mulberry32(20260101));
-    const brain = buildBrain(
-      count,
-      mulberry32(3),
-      aRand,
-      mobile ? { nodes: 300, maxEdges: 1000, sparkles: 16 } : { nodes: 520, maxEdges: 2000, sparkles: 28 }
-    );
+    const brain = buildBrain(count, mulberry32(3), aRand, mobile ? { nodes: 300, maxEdges: 450 } : { nodes: 520, maxEdges: 900 });
+    const graph = buildGraph(count, mulberry32(4), aRand, BRAIN.hold, mobile ? { clusters: 38, maxEdges: 550 } : { clusters: 66, maxEdges: 1100 });
     const shapes = {
       dust,
       earth: buildEarth(count, mulberry32(20260102), dust),
       brain,
+      graph,
       quantum: buildQuantum(count, mulberry32(5)),
       sphere: buildSphere(count, mulberry32(6)),
       earthFull: buildEarth(count, mulberry32(20260102), dust, 1),
+      grid: buildGrid(count, mulberry32(8)),
+      rings: buildRings(count, mulberry32(9)),
+      converge: buildConverge(count, mulberry32(10)),
+      streams: buildStreams(count, mulberry32(12)),
     };
     let dotcomGiant = 0;
     let logoInfo = null;
+    let orbitInfo = null;
 
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(shapes.earth.position, 3)); // draw count only
@@ -176,6 +223,7 @@ const World = () => {
     };
 
     const ringTilts = QUANTUM.rings.map((r) => new Matrix4().makeRotationFromEuler(new Euler(...r.tilt, 'YXZ')));
+    const moonColors = Array.from({ length: ORBIT.maxMoons }, (_, i) => new Color(products[i]?.brandColor || '#ffffff'));
     const uniforms = {
       uMix: { value: 0 },
       uStagger: { value: worldState.lag },
@@ -200,6 +248,10 @@ const World = () => {
       uHold: { value: BRAIN.hold },
       uGravity: { value: worldState.gravity },
       uDot: { value: new Vector3() },
+      uDim: { value: 1 },
+      uMoon: { value: Array.from({ length: ORBIT.maxMoons }, () => new Vector4()) },
+      uMoonFx: { value: Array.from({ length: ORBIT.maxMoons }, () => new Vector4(0, 0, 0, 1)) },
+      uMoonColor: { value: moonColors.map((c) => new Vector3(c.r, c.g, c.b)) },
     };
 
     const material = new ShaderMaterial({
@@ -215,22 +267,39 @@ const World = () => {
     points.frustumCulled = false;
     scene.add(points);
 
-    // Brain links: one LineSegments, drawn only while the brain is on screen.
+    // Links: the brain's (set 0) and the graph's (set 1) in one LineSegments.
+    const be = brain.edges;
+    const ge = graph.edges;
+    const EV = (be.count + ge.count) * 2;
+    const cat = (a, b, size) => {
+      const out = new Float32Array(EV * size);
+      out.set(a, 0);
+      out.set(b, a.length);
+      return out;
+    };
+    const fill = (n, v) => new Float32Array(n).fill(v);
     const eg = new BufferGeometry();
-    eg.setAttribute('position', new BufferAttribute(brain.edges.position, 3));
-    eg.setAttribute('aT', new BufferAttribute(brain.edges.t, 1));
-    eg.setAttribute('aEdge', new BufferAttribute(brain.edges.rand, 1));
-    eg.setAttribute('aCore', new BufferAttribute(brain.edges.core, 1));
-    eg.setAttribute('aHash', new BufferAttribute(brain.edges.hash, 1));
-    eg.setAttribute('aHash2', new BufferAttribute(brain.edges.hash2, 1));
+    eg.setAttribute('position', new BufferAttribute(cat(be.position, ge.position, 3), 3));
+    eg.setAttribute('aOrigin', new BufferAttribute(cat(be.position, ge.origin, 3), 3));
+    eg.setAttribute('aBirth', new BufferAttribute(cat(fill(be.count * 2, 0), ge.birth, 1), 1));
+    eg.setAttribute('aSet', new BufferAttribute(cat(fill(be.count * 2, 0), fill(ge.count * 2, 1), 1), 1));
+    eg.setAttribute('aT', new BufferAttribute(cat(be.t, ge.t, 1), 1));
+    eg.setAttribute('aEdge', new BufferAttribute(cat(be.rand, ge.rand, 1), 1));
+    eg.setAttribute('aCore', new BufferAttribute(cat(be.core, ge.core, 1), 1));
+    eg.setAttribute('aHash', new BufferAttribute(cat(be.hash, ge.hash, 1), 1));
+    eg.setAttribute('aHash2', new BufferAttribute(cat(be.hash2, ge.hash2, 1), 1));
     const edgeUniforms = {
       uMeshRot: uniforms.uMeshRot,
       uScale: { value: new Vector3(1, 1, 1) },
       uOffset: { value: new Vector3() },
+      uGScale: { value: new Vector3(1, 1, 1) },
+      uGOffset: { value: new Vector3() },
+      uGrow: { value: 0 },
       uDissolve: { value: 0 },
       uAlphaCore: { value: 0 },
       uAlphaAll: { value: 0 },
       uPresence: { value: 0 },
+      uGPresence: { value: 0 },
       uPulsePhase: { value: 0 },
       uFrenzy: { value: 0 },
     };
@@ -248,11 +317,37 @@ const World = () => {
     edges.visible = false;
     scene.add(edges);
 
+    // DOM anchors, measured without transforms (offset geometry): the stage is
+    // fixed at the viewport's top-left, so offsets are viewport px.
+    const boxOf = (el) => {
+      let x = 0;
+      let y = 0;
+      for (let n = el; n; n = n.offsetParent) {
+        x += n.offsetLeft;
+        y += n.offsetTop;
+      }
+      return { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight };
+    };
     let lay = layout(window.innerWidth, window.innerHeight);
-    let anchor = null; // on-screen box of the logo <img> wrapper
-    const readAnchor = () => {
+    let anchor = null; // logo <img> wrapper box
+    let stage1Px = null; // Chapter I: where the scene's top-centre sits, and px per unit
+    const readAnchors = () => {
       const el = document.querySelector('[data-world-anchor="logo"]');
-      anchor = el ? el.getBoundingClientRect() : null;
+      anchor = el ? boxOf(el) : null;
+      const era = document.querySelector('[data-world-anchor="era-1"]');
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const pad = Math.max(12, Math.min(32, w * 0.04));
+      const top = (era ? boxOf(era).bottom : h * 0.3) + 16;
+      const bottom = h - 60;
+      const regionW = w - pad * 2;
+      const regionH = Math.max(80, bottom - top);
+      const scale = Math.min(regionW / (STAGE1.x1 - STAGE1.x0), regionH / (STAGE1.y1 - STAGE1.y0));
+      stage1Px = {
+        cx: w / 2 - ((STAGE1.x0 + STAGE1.x1) / 2) * scale,
+        top: top + (regionH - (STAGE1.y1 - STAGE1.y0) * scale) / 2,
+        scale,
+      };
     };
     const resize = () => {
       const w = window.innerWidth;
@@ -261,16 +356,17 @@ const World = () => {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       lay = layout(w, h);
-      readAnchor();
+      readAnchors();
     };
     resize();
     window.addEventListener('resize', resize);
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readAnchor) : null;
-    const observeAnchor = () => {
-      const el = document.querySelector('[data-world-anchor="logo"]');
-      if (el && ro) ro.observe(el);
-      readAnchor();
+    // Fonts and timeline rebuilds can move the copy: re-measure on those too.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readAnchors) : null;
+    const observeAnchors = () => {
+      document.querySelectorAll('[data-world-anchor]').forEach((el) => ro?.observe(el));
+      readAnchors();
     };
+    observeAnchors();
 
     // Upload a shape now (nothing drawn), so no chapter hitches on first use.
     const addShape = (name, s) => {
@@ -287,9 +383,11 @@ const World = () => {
       geometry.setDrawRange(0, Infinity);
     };
     Object.entries(shapes).forEach(([name, s]) => addShape(name, s));
+    attrs.earthEnd = attrs.earthFull; // the closing Earth: same targets, own placement
+    shapes.earthEnd = shapes.earthFull;
     bound = { from: null, to: null };
 
-    // Shapes that wait for the font and the logo image.
+    // Shapes that wait for the font, the logo image and the product marks.
     (async () => {
       try {
         await document.fonts.load('500 360px "General Sans"');
@@ -311,15 +409,21 @@ const World = () => {
       addShape('logo', lg.logo);
       logoInfo = samples;
       bound = { from: null, to: null };
-      observeAnchor();
+      observeAnchors();
+
+      const marks = await Promise.all(products.slice(0, ORBIT.maxMoons).map((p) => sampleImage(p.logo.mark.src)));
+      if (disposed) return;
+      const ob = buildOrbit(count, mulberry32(14), dust, samples, marks);
+      addShape('orbit', ob);
+      orbitInfo = ob;
+      bound = { from: null, to: null };
     })().catch((err) => console.warn('Particle shapes could not be built.', err));
 
     // Screen px → world point on the z = 0 plane, through the current camera.
+    const view = { halfH: 1, halfW: 1, perPx: 1 };
     const toWorld = (px, py, out) => {
-      const halfH = camera.position.z * TAN_HALF;
-      const halfW = halfH * camera.aspect;
-      out.x = ((px / window.innerWidth) * 2 - 1) * halfW;
-      out.y = camera.position.y + (1 - (py / window.innerHeight) * 2) * halfH;
+      out.x = camera.position.x + ((px / window.innerWidth) * 2 - 1) * view.halfW;
+      out.y = camera.position.y + (1 - (py / window.innerHeight) * 2) * view.halfH;
       out.z = 0;
       return out;
     };
@@ -328,8 +432,16 @@ const World = () => {
     const logoCorner = new Vector3();
     const oCenter = new Vector3();
     let oRadius = 1;
-    const placeLogo = () => {
-      if (!anchor) readAnchor();
+    const stage1Offset = new Vector3();
+    let stage1Scale = 1;
+    const place = () => {
+      view.halfH = camera.position.z * TAN_HALF;
+      view.halfW = view.halfH * camera.aspect;
+      view.perPx = (2 * view.halfH) / window.innerHeight;
+      if (stage1Px) {
+        toWorld(stage1Px.cx, stage1Px.top + STAGE1.y1 * stage1Px.scale, stage1Offset);
+        stage1Scale = stage1Px.scale * view.perPx;
+      }
       if (!anchor || !logoInfo) {
         logoOffset.copy(lay.center);
         logoScale.set(1, -1, 1);
@@ -347,25 +459,73 @@ const World = () => {
     // Per-shape placement and effect for the current state.
     const scaleOf = (name, out) => {
       const s = worldState;
-      if (name === 'dotcom' || name === 'boom') return out.setScalar(lay.stage1Scale);
-      if (name === 'brain') return out.setScalar(lay.centerScale * 0.82 * s.meshScale);
-      if (name === 'quantum' || name === 'sphere') return out.setScalar(lay.centerScale);
-      if (name === 'earthFull') return out.setScalar(oRadius * s.earthScale);
-      if (name === 'oring' || name === 'logo') return out.copy(logoScale);
-      return out.set(1, 1, 1);
+      switch (name) {
+        case 'dotcom':
+        case 'boom':
+          return out.setScalar(stage1Scale);
+        case 'brain':
+          return out.setScalar(lay.centerScale * 0.82 * s.meshScale);
+        case 'graph':
+          return out.setScalar(lay.centerScale * 0.82);
+        case 'quantum':
+        case 'sphere':
+          return out.setScalar(lay.centerScale);
+        case 'earthFull':
+          return out.setScalar(oRadius * s.earthScale);
+        case 'oring':
+        case 'logo':
+          return out.copy(logoScale);
+        case 'grid':
+          return out.setScalar(Math.max(view.halfW / GRID.halfW, view.halfH / GRID.halfH) * 1.04);
+        case 'rings':
+          return out.setScalar(Math.hypot(view.halfW, view.halfH) * 1.6);
+        case 'converge':
+          return out.setScalar(lay.portrait ? 0.8 : 1);
+        case 'orbit':
+          return out.setScalar(lay.oRadius);
+        case 'streams':
+          return out.set(view.halfW * 1.08, view.halfH / 2.6, 1);
+        case 'earthEnd':
+          return out.setScalar(lay.endEarthScale);
+        default:
+          return out.set(1, 1, 1);
+      }
     };
     const offsetOf = (name, out) => {
-      if (name === 'earth') return out.copy(lay.earth);
-      if (name === 'dotcom' || name === 'boom') return out.copy(lay.stage1);
-      if (name === 'brain' || name === 'quantum' || name === 'sphere') return out.copy(lay.center);
-      if (name === 'earthFull') return out.copy(oCenter);
-      if (name === 'oring' || name === 'logo') return out.copy(logoOffset);
-      return out.set(0, 0, 0);
+      switch (name) {
+        case 'earth':
+          return out.copy(lay.earth);
+        case 'dotcom':
+        case 'boom':
+          return out.copy(stage1Offset);
+        case 'brain':
+        case 'graph':
+        case 'quantum':
+        case 'sphere':
+        case 'rings':
+        case 'converge':
+          return out.copy(lay.center);
+        case 'earthFull':
+          return out.copy(oCenter);
+        case 'oring':
+        case 'logo':
+          return out.copy(logoOffset);
+        case 'grid':
+        case 'streams':
+          return out.set(camera.position.x, camera.position.y, 0);
+        case 'orbit':
+          return out.copy(lay.orbit);
+        case 'earthEnd':
+          return out.set(0, camera.position.y - view.halfH, 0); // half an Earth rising from the bottom edge
+        default:
+          return out.set(0, 0, 0);
+      }
     };
     const fxOf = (name, out) => {
       const s = worldState;
       if (name === 'boom') return out.set(s.burst, s.spike, s.crash, s.chartFade);
-      if (name === 'brain') return out.set(s.dissolve, s.frenzy, s.sparkle, 0);
+      if (name === 'brain') return out.set(0, s.frenzy, 0, 0);
+      if (name === 'graph') return out.set(s.dissolve, s.grow, s.frenzy, 0);
       if (name === 'quantum') return out.set(s.superpos, s.breath, 0, 0);
       if (name === 'oring' || name === 'logo') return out.set(s.logoFade, 0, 0, 0);
       return out.set(0, 0, 0, 0);
@@ -373,15 +533,56 @@ const World = () => {
     // How many particles have joined the shape's structure right now.
     const joinedOf = (name) => {
       const s = worldState;
-      if (name === 'dust') return 0;
-      if (name === 'earth') return shapes.earth.joined;
-      if (name === 'dotcom') return dotcomGiant;
-      if (name === 'boom') return count + (remnantCount - count) * Math.min(1, Math.pow(s.burst, 0.7));
-      if (name === 'brain') {
-        const base = count - brain.sparkleN * (1 - Math.min(1, s.sparkle));
-        return base + (holdCount - base) * Math.min(1, Math.pow(s.dissolve, 0.8));
+      switch (name) {
+        case 'dust':
+          return 0;
+        case 'earth':
+          return shapes.earth.joined;
+        case 'dotcom':
+          return dotcomGiant;
+        case 'boom':
+          return count + (remnantCount - count) * Math.min(1, Math.pow(s.burst, 0.7));
+        case 'graph': {
+          const born = graph.bornBy(s.grow);
+          return born + (holdCount - born) * Math.min(1, Math.pow(s.dissolve, 0.8));
+        }
+        case 'orbit':
+          return orbitInfo ? orbitInfo.joined : count;
+        default:
+          return count;
       }
-      return count;
+    };
+
+    // Product moons: orbits on the clock, hover eases in, clicks burst.
+    const moonAngle = products.map((_, i) => i * 2.1 + 0.6);
+    const moonHover = products.map(() => 0);
+    const mv = new Vector3();
+    const mv2 = new Vector3();
+    const updateMoons = (dt, t, now) => {
+      const n = orbitInfo ? orbitInfo.moons : 0;
+      for (let i = 0; i < n; i++) {
+        const m = moon(i);
+        moonHover[i] += ((m.hover ? 1 : 0) - moonHover[i]) * Math.min(1, dt * 7);
+        moonAngle[i] += dt * (0.32 / (1 + i * 0.45)) * (1 - moonHover[i]);
+        const R = lay.moonR * (1 + i * 0.32);
+        const a = moonAngle[i];
+        const lx = Math.cos(a) * R;
+        const ly = Math.sin(a) * R * (0.22 + i * 0.06) + Math.cos(a) * R * 0.08;
+        const lz = Math.sin(a) * R * 0.85;
+        mv.set(lay.orbit.x + lx, lay.orbit.y + ly, lay.orbit.z + lz);
+        const front = 0.5 + 0.5 * (lz / (R * 0.85));
+        const burst = m.burstAt ? Math.min(1, (now - m.burstAt) / BURST_MS) : 0;
+        uniforms.uMoon.value[i].set(mv.x, mv.y, mv.z, lay.moonSize);
+        uniforms.uMoonFx.value[i].set(moonHover[i], (t * 0.7) % 1, burst, 0.55 + 0.45 * front);
+        // On-screen position for the link and readout.
+        mv2.copy(mv).project(camera);
+        m.x = (mv2.x * 0.5 + 0.5) * window.innerWidth;
+        m.y = (1 - (mv2.y * 0.5 + 0.5)) * window.innerHeight;
+        mv2.set(mv.x + lay.moonSize * 0.6 * (1 + 0.4 * moonHover[i]), mv.y, mv.z + moonHover[i] * 0.6).project(camera);
+        m.r = Math.abs((mv2.x * 0.5 + 0.5) * window.innerWidth - m.x);
+        m.front = front;
+      }
+      emitMoons();
     };
 
     // FPS readout (?fps).
@@ -414,14 +615,18 @@ const World = () => {
       const s = worldState;
       const t = (now - start) / 1000;
 
-      // Camera: scroll-driven dolly and look height, plus a slow breath.
+      // Camera: scroll-driven dolly, look point (eased toward the brain with
+      // camFocus), plus a slow breath.
+      const lookX = lay.center.x * s.camFocus;
+      const lookY = s.camLookY + (lay.center.y - s.camLookY) * s.camFocus;
       const z = lay.baseZ * s.camDolly + Math.sin(t * 0.35) * 0.06 * s.camBreath;
-      camera.position.set(0, s.camLookY + Math.sin(t * 0.27) * 0.03 * s.camBreath, z);
-      camera.lookAt(0, s.camLookY, 0);
-      placeLogo();
+      camera.position.set(lookX, lookY + Math.sin(t * 0.27) * 0.03 * s.camBreath, z);
+      camera.lookAt(lookX, lookY, 0);
+      camera.updateMatrixWorld();
+      place();
 
       const ok = bind(s.from, s.to);
-      const mix = s.from === 'dust' ? s.gather : s.mix;
+      const mix = s.from === 'dust' && s.to === 'earth' ? s.gather : s.mix;
 
       // Earth spin; `lock` unwinds it to face the camera, upright and still.
       spinAngle += dt * ((Math.PI * 2) / REV_SECONDS) * s.spinSpeed;
@@ -434,12 +639,14 @@ const World = () => {
         ringAngles[i] += dt * r.speed * s.ringSpeed;
         uniforms[`uRing${i}`].value.setFromMatrix4(m4.makeRotationY(ringAngles[i]).premultiply(ringTilts[i]));
       });
+      updateMoons(dt, t, now);
 
       uniforms.uMix.value = mix;
       uniforms.uStagger.value = s.lag;
       uniforms.uTime.value = t;
       uniforms.uNoise.value = s.noise;
       uniforms.uGravity.value = s.gravity;
+      uniforms.uDim.value = s.dim;
       uniforms.uFromKind.value = KIND[s.from];
       uniforms.uToKind.value = KIND[s.to];
       fxOf(s.from, uniforms.uFromFx.value);
@@ -450,16 +657,25 @@ const World = () => {
       offsetOf(s.to, uniforms.uToOffset.value);
       points.visible = ok;
 
-      // Links: only while the brain is one side of the pair.
-      let presence = 0;
-      if (s.to === 'brain') presence = 1;
-      else if (s.from === 'brain') presence = 1 - Math.min(1, mix / 0.15);
-      edges.visible = ok && presence > 0 && (s.edgesCore > 0 || s.edgesAll > 0);
+      // Links: while the brain or the graph is one side of the pair.
+      const presenceOf = (name) => {
+        const brainToGraph = s.from === 'brain' && s.to === 'graph';
+        if (s.to === name) return brainToGraph ? Math.min(1, mix / 0.3) : 1;
+        if (s.from === name) return 1 - Math.min(1, mix / (brainToGraph ? 0.3 : 0.15));
+        return 0;
+      };
+      const pb = presenceOf('brain');
+      const pg = presenceOf('graph');
+      edges.visible = ok && pb + pg > 0 && (s.edgesCore > 0 || s.edgesAll > 0);
       if (edges.visible) {
         pulsePhase += dt * (0.25 + s.frenzy * 1.6);
         scaleOf('brain', edgeUniforms.uScale.value);
         offsetOf('brain', edgeUniforms.uOffset.value);
-        edgeUniforms.uPresence.value = presence;
+        scaleOf('graph', edgeUniforms.uGScale.value);
+        offsetOf('graph', edgeUniforms.uGOffset.value);
+        edgeUniforms.uPresence.value = pb;
+        edgeUniforms.uGPresence.value = pg;
+        edgeUniforms.uGrow.value = s.grow;
         edgeUniforms.uAlphaCore.value = s.edgesCore;
         edgeUniforms.uAlphaAll.value = s.edgesAll;
         edgeUniforms.uDissolve.value = s.dissolve;
@@ -483,13 +699,17 @@ const World = () => {
         const avg = fpsLog.reduce((a, b) => a + b, 0) / fpsLog.length;
         window.__orcapusFps = { now: fps, avg, samples: fpsLog.length };
         if (fpsEl) {
-          fpsEl.textContent = `${fps.toFixed(0)} FPS · AVG ${avg.toFixed(0)} · ${count.toLocaleString('en-US')} PTS · ${brain.edges.count} LINKS · DPR ${pixelRatio}`;
+          fpsEl.textContent = `${fps.toFixed(0)} FPS · AVG ${avg.toFixed(0)} · ${count.toLocaleString('en-US')} PTS · ${EV / 2} LINKS · DPR ${pixelRatio}`;
         }
         fpsFrames = 0;
         fpsSince = now;
       }
     };
     gsap.ticker.add(tick);
+    if (import.meta.env.DEV) {
+      // Inspection hook for development checks (not in production builds).
+      window.__world = { camera, view, get stage1Px() { return stage1Px; }, get stage1Scale() { return stage1Scale; }, stage1Offset, logoOffset, logoScale };
+    }
 
     return () => {
       disposed = true;

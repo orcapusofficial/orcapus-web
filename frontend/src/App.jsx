@@ -1,8 +1,7 @@
 /**
- * Orcapus — "Every Era" scroll film (prototype: Opening + Chapter I).
+ * Orcapus — "Every Era" scroll film: Opening, Chapters I–VIII, footer.
  * One particle world behind the page (src/world), one scrubbed story on top
- * (src/story). The earlier static sections stay in src/components until every
- * chapter is built.
+ * (src/story).
  */
 
 import React from 'react';

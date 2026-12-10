@@ -1,5 +1,6 @@
 /**
- * Story Styles: track, fixed stage, chapter copy, HUD, prototype marker.
+ * Story Styles: track, fixed stage, chapter copy, product moons, flow
+ * chapters (VII, VIII), footer, HUD.
  */
 
 .world {
@@ -19,9 +20,12 @@
   z-index: 1;
 }
 
+/* Track units are lvh (vh as a fallback): the mobile address bar never changes them. */
 .story-track {
   position: relative;
   pointer-events: none;
+  height: calc(var(--track) * 1vh);
+  height: calc(var(--track) * 1lvh);
 }
 
 .story-anchor {
@@ -29,6 +33,8 @@
   left: 0;
   width: 1px;
   height: 1px;
+  top: calc(var(--at) * 1vh);
+  top: calc(var(--at) * 1lvh);
 }
 
 /* Copy sits in a fixed stage over the world; the master timeline moves it. */
@@ -202,6 +208,336 @@
   transform: translateY(110%);
 }
 
+/* Chapter V · Principles: one principle at a time, words first. */
+.principles {
+  position: absolute;
+  top: calc(var(--header-h) + 9vh);
+  left: var(--pad-x);
+  right: var(--pad-x);
+}
+
+.principles-intro {
+  max-width: 34ch;
+  margin-bottom: 2.5rem;
+  font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.principles-list {
+  position: relative;
+  list-style: none;
+}
+
+.principle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.principle-title {
+  margin-bottom: 1.25rem;
+}
+
+.principle-text {
+  max-width: 36ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.principles .ln-inner {
+  transform: translateY(110%);
+}
+
+/* Chapter VI · Products */
+.products-chapter {
+  position: absolute;
+  top: calc(var(--header-h) + 9vh);
+  left: var(--pad-x);
+}
+
+.products-label {
+  opacity: 0;
+}
+
+.moons {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.moon-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.moon-readout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  text-align: center;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+
+.moon-tap {
+  display: none;
+}
+
+@media (hover: none) {
+  .moon-tap {
+    display: block;
+    margin-top: 0.35rem;
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+.moon-flood {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.moon-flood.is-on {
+  opacity: 1;
+}
+
+/* The Chapter IV logo flying into the header (above the header bar). */
+.logo-flight {
+  position: fixed;
+  z-index: 150;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.logo-flight img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+/* Flow chapters (VII, VIII): ordinary sections over the dim world. */
+.story-flow {
+  position: relative;
+  z-index: 2;
+}
+
+.chapter-flow {
+  padding: 16vh var(--pad-x) 10vh;
+}
+
+.flow-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.flow-title {
+  margin-bottom: 3rem;
+  font-family: var(--font-sans);
+  font-size: clamp(40px, 6vw, 96px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.flow-group {
+  margin-top: 16vh;
+}
+
+.flow-intro {
+  max-width: 40ch;
+  margin: -1.5rem 0 2.5rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.rows {
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: baseline;
+  padding: 1.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A green hairline grows across the row on hover. */
+.row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 300ms var(--ease-out);
+}
+
+.row:hover::after {
+  transform: scaleX(1);
+}
+
+.row-index {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 140ms var(--ease-soft);
+}
+
+.row-dash {
+  width: 2.25rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.row:hover .row-index {
+  color: var(--accent);
+}
+
+.row-title {
+  font-family: var(--font-mono);
+  font-size: clamp(13px, 1.05vw, 15px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--ink);
+  transition: transform 300ms var(--ease-out);
+}
+
+.row:hover .row-title {
+  transform: translateX(8px);
+}
+
+.row-desc {
+  max-width: 48ch;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.rows--simple .row {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+/* Reveal once on entering (staggered 60ms by useRevealOnEnter). */
+.pre-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 620ms var(--ease-soft), transform 620ms var(--ease-soft);
+}
+
+.pre-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Chapter VIII · Contact: the existing form, restyled. */
+.contact-chapter .contact {
+  padding-top: 16vh;
+}
+
+.contact-chapter .form-group label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.contact-chapter input,
+.contact-chapter textarea {
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.contact-chapter input:focus,
+.contact-chapter input:focus-visible,
+.contact-chapter textarea:focus,
+.contact-chapter textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Footer: a giant outlined ORCAPUS band drifting sideways, endlessly. */
+.site-footer {
+  position: relative;
+  /* The closing Earth rises from the bottom edge: keep the line above it. */
+  padding: 8vh 0 calc(max(9rem, 19vh) + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+.footer-band {
+  overflow: hidden;
+}
+
+.footer-band-track {
+  display: flex;
+  width: max-content;
+  animation: band-drift 60s linear infinite;
+}
+
+.footer-band-track span {
+  padding-right: 0.3em;
+  font-family: var(--font-sans);
+  font-size: 22vw;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
+}
+
+@keyframes band-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.footer-line {
+  margin-top: 3rem;
+  padding: 0 var(--pad-x);
+  text-align: center;
+}
+
+.footer-line a {
+  color: inherit;
+}
+
+.footer-line a:hover {
+  color: var(--ink);
+}
+
 /* HUD */
 .readout {
   font-family: var(--font-mono);
@@ -249,17 +585,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Prototype end marker */
-.prototype-end {
-  position: relative;
-  z-index: 2;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  scroll-margin-top: 0;
-}
-
 .fps-readout {
   position: fixed;
   top: calc(var(--header-h) + 1.25rem);
@@ -276,8 +601,22 @@
 }
 
 @media (max-width: 767.98px) {
+  /* Logo and copy centred as one block: no empty space below the paragraph. */
   .purpose {
-    padding-top: calc(var(--header-h) + 5vh);
+    justify-content: center;
+    padding-top: var(--header-h);
+    padding-bottom: 3.5rem;
+  }
+
+  .principles,
+  .products-chapter {
+    top: calc(var(--header-h) + 6vh);
+  }
+
+  .row,
+  .rows--simple .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
   }
 
   .purpose-logo {

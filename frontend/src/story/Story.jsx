@@ -1,29 +1,36 @@
 /**
  * Story
- * The scroll film. A tall track provides scroll distance (one block per
- * chapter, with an anchor at each chapter start); the copy lives in a fixed
- * stage over the particle world. One scrubbed master timeline, built from
- * src/story/chapters.js, drives the world state, the camera and the copy.
+ * The scroll film. A tall track provides scroll distance for the pinned
+ * chapters (Opening to VI; one block each, with an anchor at each chapter
+ * start); their copy lives in a fixed stage over the particle world. Chapters
+ * VII and VIII (and the footer) are ordinary sections that scroll over the
+ * world. One scrubbed master timeline, built from src/story/chapters.js,
+ * drives the world, the camera and the copy across all of it: the flow
+ * chapters' lengths are measured from their sections.
  *
- * The master timeline is rebuilt when the viewport width changes (and once
- * the web fonts are ready), because the Chapter IV paragraph is revealed line
- * by line and its line breaks depend on the width. Lenis and the opening
- * intro run once.
+ * Timeline units are track units (1 = 1lvh, so the mobile address bar never
+ * changes them). On resize (rotation, window height, width) and once the web
+ * fonts are ready, the story's progress (0–1) is kept, the timeline and its
+ * trigger are rebuilt, and the scroll is restored to the same progress.
+ * Lenis and the opening intro run once.
  */
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { gsap, ScrollTrigger } from '../motion/gsap';
-import { chapters } from './chapters';
+import { chapters, FIXED_TOTAL } from './chapters';
 import { eras } from '../content/eras';
 import { purpose } from '../content/purpose';
+import { principles } from '../content/principles';
 import { LOGO } from '../world/logoSpec';
-import { startSmoothScroll } from './scroll';
+import { getLenis, startSmoothScroll } from './scroll';
 import { playOpeningIntro } from './openingIntro';
 import Lines from './Lines';
 import Hud from './Hud';
+import ProductMoons from './ProductMoons';
+import EngineeringChapter from './EngineeringChapter';
+import ContactChapter from './ContactChapter';
 import './Story.css';
-
-const TOTAL = chapters.reduce((sum, c) => sum + c.length, 0);
 
 // logo.png cropped to its ink (see world/logoSpec.js), as percentages of the box.
 const LOGO_IMG_STYLE = {
@@ -31,6 +38,7 @@ const LOGO_IMG_STYLE = {
   left: `${(-LOGO.crop[0] / LOGO.cropW) * 100}%`,
   top: `${(-LOGO.crop[1] / LOGO.cropH) * 100}%`,
 };
+const LOGO_ASPECT = { aspectRatio: `${LOGO.cropW} / ${LOGO.cropH}` };
 
 /** Groups the paragraph's word masks into visual lines (by vertical position). */
 function paragraphLines(root) {
@@ -47,10 +55,25 @@ function paragraphLines(root) {
   return lines;
 }
 
+/** Offset geometry (ignores transforms): viewport px for fixed elements. */
+function boxOf(el) {
+  let x = 0;
+  let y = 0;
+  for (let n = el; n; n = n.offsetParent) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return { left: x, top: y, width: el.offsetWidth, height: el.offsetHeight };
+}
+
 const Story = () => {
   const rootRef = useRef(null);
   const trackRef = useRef(null);
+  const flightRef = useRef(null);
   const introRef = useRef(null);
+  const stRef = useRef(null);
+  const savedRef = useRef(null); // story position to restore after a rebuild
+  const layoutRef = useRef(null); // { starts, lengths, total } of the current build
   const [layoutKey, setLayoutKey] = useState(0);
 
   // Smooth scroll and the opening intro: once.
@@ -66,21 +89,38 @@ const Story = () => {
     };
   }, []);
 
-  // Rebuild the timeline when the width changes, and once fonts are ready.
+  // Rebuild (keeping the story's progress) when the layout changes.
   useEffect(() => {
-    let width = window.innerWidth;
+    const unit = () => (trackRef.current ? trackRef.current.offsetHeight / (FIXED_TOTAL + 100) : 0);
+    // Keep the reader's place as (chapter, fraction of it): flow chapters
+    // change length with the viewport, so raw progress could land elsewhere.
+    const save = () => {
+      const st = stRef.current;
+      const L = layoutRef.current;
+      if (savedRef.current !== null || !st || !L) return;
+      const t = st.progress * L.total;
+      let i = L.starts.length - 1;
+      while (i > 0 && L.starts[i] > t) i--;
+      savedRef.current = { index: i, frac: Math.min(1, Math.max(0, (t - L.starts[i]) / L.lengths[i])) };
+    };
+    let sig = `${window.innerWidth}|${unit().toFixed(2)}`;
     let timer;
+    const rebuild = () => {
+      save();
+      setLayoutKey((k) => k + 1);
+    };
     const onResize = () => {
+      const next = `${window.innerWidth}|${unit().toFixed(2)}`;
+      if (next === sig) return; // e.g. the mobile address bar: lvh units don't change
+      save();
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (window.innerWidth !== width) {
-          width = window.innerWidth;
-          setLayoutKey((k) => k + 1);
-        }
-      }, 200);
+        sig = `${window.innerWidth}|${unit().toFixed(2)}`;
+        rebuild();
+      }, 180);
     };
     window.addEventListener('resize', onResize);
-    document.fonts?.ready.then(() => setLayoutKey((k) => k + 1));
+    document.fonts?.ready.then(rebuild);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('resize', onResize);
@@ -89,15 +129,33 @@ const Story = () => {
 
   // The master timeline.
   useLayoutEffect(() => {
+    const root = rootRef.current;
     const ctx = gsap.context(() => {
-      const q = (sel) => rootRef.current.querySelectorAll(sel);
+      const q = (sel) => root.querySelectorAll(sel);
+      const unitPx = trackRef.current.offsetHeight / (FIXED_TOTAL + 100);
+      const lengths = chapters.map((c) => (c.flow ? root.querySelector(c.flow).offsetHeight / unitPx : c.length));
+      const total = lengths.reduce((a, b) => a + b, 0);
+      const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
+      layoutRef.current = { starts, lengths, total };
+
+      // The logo flight layer starts exactly over the Chapter IV logo.
+      const flight = flightRef.current;
+      const anchorBox = boxOf(root.querySelector('[data-world-anchor="logo"]'));
+      Object.assign(flight.style, {
+        left: `${anchorBox.left}px`,
+        top: `${anchorBox.top}px`,
+        width: `${anchorBox.width}px`,
+      });
+      const headerImg = document.querySelector('.header-logo img');
+      const headerBox = headerImg ? boxOf(headerImg) : null;
+
       const tl = gsap.timeline({
         defaults: { overwrite: false },
         scrollTrigger: {
-          trigger: trackRef.current,
+          trigger: root,
           start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.3,
+          end: () => `+=${total * unitPx}`,
+          scrub: 0.4,
           onUpdate: (self) => {
             // Scrolling before the opening finishes completes it.
             const intro = introRef.current;
@@ -106,18 +164,31 @@ const Story = () => {
         },
       });
 
-      const purposeLines = paragraphLines(rootRef.current);
+      const purposeLines = paragraphLines(root);
       let at = 0;
       chapters.forEach((chapter, index) => {
-        chapter.build?.(tl, { at, len: chapter.length, q, index, purposeLines });
-        at += chapter.length;
+        chapter.build?.(tl, { at, len: lengths[index], q, index, purposeLines, flight, anchorBox, headerImg, headerBox });
+        at += lengths[index];
       });
-      // Pin the timeline length to the full track even if the last tween ends early.
-      tl.set({}, {}, TOTAL);
-      // On a rebuild, land on the current scroll position at once (no frames
-      // of the reverted start state, no scrub sweep through earlier chapters).
-      tl.scrollTrigger.refresh();
-      tl.progress(tl.scrollTrigger.progress);
+      // Pin the timeline length to the full story even if the last tween ends early.
+      tl.set({}, {}, total);
+
+      // Land on the kept progress at once (no frames of the reverted start
+      // state, no scrub sweep through earlier chapters).
+      const st = tl.scrollTrigger;
+      stRef.current = st;
+      st.refresh();
+      const kept = savedRef.current;
+      savedRef.current = null;
+      const saved = kept ? (starts[kept.index] + kept.frac * lengths[kept.index]) / total : null;
+      if (saved !== null) {
+        const y = st.start + saved * (st.end - st.start);
+        const lenis = getLenis();
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+        st.update();
+      }
+      tl.progress(saved ?? st.progress);
     }, rootRef);
 
     return () => {
@@ -127,8 +198,9 @@ const Story = () => {
 
   useEffect(() => () => ScrollTrigger.getAll().forEach((st) => st.kill()), []);
 
+  const fixed = chapters.filter((c) => !c.flow);
   let offset = 0;
-  const anchors = chapters.map((c) => {
+  const anchors = fixed.map((c) => {
     const top = offset;
     offset += c.length;
     return { id: c.anchor, top };
@@ -138,9 +210,9 @@ const Story = () => {
 
   return (
     <div ref={rootRef} className="story">
-      <div ref={trackRef} className="story-track" style={{ height: `${TOTAL + 100}vh` }}>
+      <div ref={trackRef} className="story-track" style={{ '--track': FIXED_TOTAL + 100 }}>
         {anchors.map((a) => (
-          <span key={a.id} id={a.id} className="story-anchor" style={{ top: `${a.top}vh` }} />
+          <span key={a.id} id={a.id} className="story-anchor" style={{ '--at': a.top }} />
         ))}
       </div>
 
@@ -154,7 +226,7 @@ const Story = () => {
               Building products through thoughtful technology, designed for humanity.
             </p>
             <div className="opening-actions">
-              <a href="#prototype-end" className="button-primary">
+              <a href="#products" className="button-primary">
                 Explore Our Work
               </a>
             </div>
@@ -162,7 +234,12 @@ const Story = () => {
         </section>
 
         {[1, 2, 3].map((n) => (
-          <section key={n} className={`era era-${n}`} aria-labelledby={`era-${n}-title`}>
+          <section
+            key={n}
+            className={`era era-${n}`}
+            aria-labelledby={`era-${n}-title`}
+            data-world-anchor={n === 1 ? 'era-1' : undefined}
+          >
             <h2 id={`era-${n}-title`} className="display era-title">
               <Lines lines={eras[n].title} />
             </h2>
@@ -173,7 +250,7 @@ const Story = () => {
         ))}
 
         <section className="purpose" aria-labelledby="purpose-title">
-          <div className="purpose-logo" data-world-anchor="logo" style={{ aspectRatio: `${LOGO.cropW} / ${LOGO.cropH}` }}>
+          <div className="purpose-logo" data-world-anchor="logo" style={LOGO_ASPECT}>
             <img src={LOGO.src} alt="Orcapus" className="purpose-logo-img" style={LOGO_IMG_STYLE} />
           </div>
           <div className="purpose-copy">
@@ -192,13 +269,43 @@ const Story = () => {
             </p>
           </div>
         </section>
+
+        <section className="principles" aria-label="Principles">
+          <p className="principles-intro">
+            <Lines lines={[[{ text: principles.intro }]]} />
+          </p>
+          <ul className="principles-list">
+            {principles.items.map((p, i) => (
+              <li key={p.title} className={`principle principle-${i + 1}`}>
+                <h3 className="display principle-title">
+                  <Lines lines={[[{ text: p.title }]]} />
+                </h3>
+                <p className="principle-text">{p.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="products-chapter" aria-label="Products">
+          <p className="products-label readout">Products</p>
+        </section>
+      </div>
+
+      <ProductMoons />
+
+      <div className="story-flow">
+        <EngineeringChapter />
+        <ContactChapter />
       </div>
 
       <Hud plates={chapters.map((c) => c.plate)} />
 
-      <section id="prototype-end" className="prototype-end">
-        <p className="readout">Prototype ends · Chapter V next</p>
-      </section>
+      {createPortal(
+        <div ref={flightRef} className="logo-flight" style={LOGO_ASPECT} aria-hidden="true">
+          <img src={LOGO.src} alt="" style={LOGO_IMG_STYLE} />
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

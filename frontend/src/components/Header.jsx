@@ -5,17 +5,33 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import { scrollToTarget } from '../story/scroll';
 import './Header.css';
 
-// Prototype: chapters for these aren't built yet, so every link goes to the
-// prototype-end marker. Point them at their chapter anchors as chapters land.
-const PROTOTYPE_END = '#prototype-end';
+// Each link lands at its chapter's start. Pinned chapters start at an anchor
+// in the scroll track; Engineering and Contact are normal sections, so they
+// land below the header.
 const links = [
-  { href: PROTOTYPE_END, label: 'About' },
-  { href: PROTOTYPE_END, label: 'Products' },
-  { href: PROTOTYPE_END, label: 'Engineering' },
-  { href: PROTOTYPE_END, label: 'Philosophy' },
+  { href: '#about', label: 'About' }, // Chapter IV
+  { href: '#products', label: 'Products' }, // Chapter VI
+  { href: '#engineering', label: 'Engineering', flow: true }, // Chapter VII
+  { href: '#philosophy', label: 'Philosophy' }, // Chapter V
 ];
+const CONTACT = { href: '#contact', flow: true }; // Chapter VIII
+
+const go = (e, link) => {
+  if (e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  e.stopPropagation(); // Lenis's own anchor handling would scroll without the offset
+  const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 72;
+  // Flow sections land below the header; pinned chapters 2px past their start,
+  // so the chapter (and its plate) has begun.
+  // (Lenis already honours a section's own scroll-margin-top: count it once.)
+  const el = document.querySelector(link.href);
+  const margin = el ? parseFloat(getComputedStyle(el).scrollMarginTop) || 0 : 0;
+  scrollToTarget(link.href, { offset: link.flow ? margin - header : 2 });
+  if (window.history?.replaceState) window.history.replaceState(null, '', link.href);
+};
 
 const Header = () => {
   const [open, setOpen] = useState(false);
@@ -86,14 +102,14 @@ const Header = () => {
           <ul>
             {links.map((l) => (
               <li key={l.label} data-load="nav">
-                <a href={l.href} className="nav-link">{l.label}</a>
+                <a href={l.href} className="nav-link" onClick={(e) => go(e, l)}>{l.label}</a>
               </li>
             ))}
           </ul>
         </nav>
 
         <div className="header-actions">
-          <a href={PROTOTYPE_END} className="button-primary header-contact" data-load="contact">Contact</a>
+          <a href={CONTACT.href} className="button-primary header-contact" data-load="contact" onClick={(e) => go(e, CONTACT)}>Contact</a>
           <button
             ref={toggleRef}
             type="button"
@@ -118,7 +134,10 @@ const Header = () => {
                 ref={i === 0 ? firstLinkRef : undefined}
                 href={l.href}
                 className="mobile-link"
-                onClick={() => setOpen(false)}
+                onClick={(e) => {
+                  setOpen(false);
+                  go(e, l);
+                }}
               >
                 {l.label}
               </a>

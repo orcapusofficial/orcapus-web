@@ -1,21 +1,19 @@
 /**
  * The story, as a list of chapters. Each chapter has a plate (HUD label), a
- * scroll length in vh, and a build(tl, ctx) that adds its tweens to the one
- * scrubbed master timeline. Timeline time is measured in vh of scroll, so a
- * chapter starting at `at` with length `len` covers [at, at + len].
+ * scroll length in track units (1 = 1lvh) and a build(tl, ctx) that adds its
+ * tweens to the one scrubbed master timeline, covering [at, at + len].
+ * Pinned chapters have a fixed length; flow chapters (VII, VIII: ordinary
+ * sections that scroll over the world) take their length from their section's
+ * measured height (`flow` = its selector).
  *
  * Every tween after the opening uses fromTo with immediateRender: false (via
- * `ft`), so building the timeline never disturbs the opening state and
- * scrubbing or jumping in either direction lands on exact values. Shape pairs
- * switch with tl.set at a moment where the old pair is fully mixed (mix = 1)
- * and the new one starts at mix = 0, which look identical.
+ * `ft`), so building the timeline never disturbs earlier state and scrubbing
+ * or jumping in either direction lands on exact values. Shape pairs switch
+ * with tl.set at a moment where the old pair is fully mixed (mix = 1) and the
+ * new one starts at mix = 0, which look identical.
  *
- * No dead holds: every stretch of scroll moves something (at least a slow
- * camera drift).
- *
- * Adding a chapter = adding an entry here (plus its DOM copy in Story.jsx
- * and any new shape in src/world/shapes/). Each era should move differently:
- * dot-com explodes, AI dissolves, quantum is uncertainty that settles.
+ * Adding a chapter = adding an entry here (plus its DOM in Story.jsx and any
+ * new shape in src/world/shapes/).
  */
 
 import { worldState } from '../world/worldState';
@@ -37,6 +35,14 @@ const reveal = (tl, targets, at, duration, stagger = 0) =>
 const exitEra = (tl, q, n, at, duration) =>
   ft(tl, q(`.era-${n}`), { opacity: 0.35, y: 0 }, { opacity: 0, y: -24, ease: 'none', duration }, at);
 
+/** Fade copy in (or out) with a small rise. */
+const fadeIn = (tl, targets, at, duration) =>
+  ft(tl, targets, { opacity: 0, y: 14 }, { opacity: 1, y: 0, ease: 'power2.out', duration }, at);
+const fadeOut = (tl, targets, at, duration) =>
+  ft(tl, targets, { opacity: 1, y: 0 }, { opacity: 0, y: -20, ease: 'power1.in', duration }, at);
+
+const CHAPTER = 160;
+
 export const chapters = [
   {
     id: 'opening',
@@ -55,7 +61,7 @@ export const chapters = [
     id: 'era-1',
     anchor: 'era-1',
     plate: 'PL. I · 1995 — 2001',
-    length: 140,
+    length: CHAPTER,
     build(tl, { at, len, q, index }) {
       const p = (f) => at + len * f;
       const d = (f) => len * f;
@@ -67,8 +73,6 @@ export const chapters = [
       reveal(tl, q('.era-1 .era-title .ln-inner'), p(0.03), d(0.13), d(0.02));
 
       // 20–55%: "Everyone rushed online": copies multiply, the chart climbs.
-      // Arrival follows aRand with a steep lag: copies pop in one by one and
-      // the chart line draws left to right. The giant stays put.
       tl.set(S, { from: 'dotcom', to: 'boom', mix: 0, lag: 0.9 }, p(0.2));
       ft(tl, S, { mix: 0 }, { mix: 1, ease: 'none', duration: d(0.35) }, p(0.2));
       ft(tl, S, { noise: 0 }, { noise: 0.15, ease: 'none', duration: d(0.35) }, p(0.2));
@@ -91,11 +95,11 @@ export const chapters = [
     },
   },
   {
-    // AI: the dissolve.
+    // AI: the brain, the knowledge graph, the dissolve.
     id: 'era-2',
     anchor: 'era-2',
     plate: 'PL. II · 2022 — PRESENT',
-    length: 140,
+    length: CHAPTER,
     build(tl, { at, len, q, index }) {
       const p = (f) => at + len * f;
       const d = (f) => len * f;
@@ -115,24 +119,28 @@ export const chapters = [
       // 20–55%: the brain forms; links fade in; pulses fire along them.
       ft(tl, S, { mix: 0.15 }, { mix: 1, ease: 'none', duration: d(0.35) }, p(0.2));
       ft(tl, S, { edgesAll: 0 }, { edgesAll: 1, ease: 'none', duration: d(0.3) }, p(0.25));
-      ft(tl, S, { meshScale: 0.85 }, { meshScale: 1, ease: 'none', duration: d(0.35) }, p(0.2));
+      ft(tl, S, { meshScale: 0.85 }, { meshScale: 1, ease: 'none', duration: d(0.32) }, p(0.2));
       ft(tl, S, { frenzy: 0 }, { frenzy: 0.15, ease: 'none', duration: d(0.35) }, p(0.2));
 
-      // 55–70%: the frenzy. Pulses race; ✦ sparkles pop up all around.
+      // 55–70%: the camera zooms into the brain; its nodes open out into a
+      // knowledge graph that sprouts cluster after cluster, faster and faster,
+      // links multiplying, pulses racing.
+      ft(tl, S, { camFocus: 0, camDolly: 1.15 }, { camFocus: 1, camDolly: 0.72, ease: 'power2.inOut', duration: d(0.11) }, p(0.52));
+      ft(tl, S, { meshScale: 1 }, { meshScale: 1.12, ease: 'power1.in', duration: d(0.03) }, p(0.52));
+      tl.set(S, { from: 'brain', to: 'graph', mix: 0, lag: 0.3 }, p(0.55));
+      ft(tl, S, { mix: 0 }, { mix: 1, ease: 'power1.inOut', duration: d(0.08) }, p(0.55));
+      ft(tl, S, { grow: 0 }, { grow: 1, ease: 'power2.in', duration: d(0.15) }, p(0.55));
       ft(tl, S, { frenzy: 0.15 }, { frenzy: 1, ease: 'power2.in', duration: d(0.15) }, p(0.55));
-      ft(tl, S, { sparkle: 0 }, { sparkle: 1, ease: 'none', duration: d(0.15) }, p(0.55));
-      ft(tl, S, { meshScale: 1 }, { meshScale: 1.08, ease: 'power2.in', duration: d(0.15) }, p(0.55));
       reveal(tl, q('.era-2 .era-line .ln-inner'), p(0.56), d(0.11));
 
-      // 70–90%: no explosion. Sparkles fade first, then nodes drift away and
-      // dissolve; each link snaps as the first of its nodes starts to drift.
+      // 70–90%: no explosion. Nodes drift away and dissolve; each link snaps
+      // as the first of its nodes starts to drift. The camera pulls back.
       ft(tl, S, { dissolve: 0 }, { dissolve: 1, ease: 'none', duration: d(0.2) }, p(0.7));
       ft(tl, S, { frenzy: 1 }, { frenzy: 0, ease: 'power2.out', duration: d(0.1) }, p(0.7));
-      ft(tl, S, { meshScale: 1.08 }, { meshScale: 1, ease: 'power1.inOut', duration: d(0.2) }, p(0.7));
+      ft(tl, S, { camFocus: 1, camDolly: 0.72 }, { camFocus: 0, camDolly: 1.12, ease: 'power1.inOut', duration: d(0.3) }, p(0.7));
 
-      // 90–100%: ~6% hold, calm and connected. Copy steps back.
+      // 90–100%: the root network holds, calm and connected. Copy steps back.
       ft(tl, q('.era-2'), { opacity: 1 }, { opacity: 0.35, ease: 'none', duration: d(0.1) }, p(0.9));
-      ft(tl, S, { camDolly: 1.15 }, { camDolly: 1.12, ease: 'none', duration: d(0.1) }, p(0.9));
     },
   },
   {
@@ -140,13 +148,13 @@ export const chapters = [
     id: 'era-3',
     anchor: 'era-3',
     plate: 'PL. III · THE NEXT ERA',
-    length: 140,
+    length: CHAPTER,
     build(tl, { at, len, q, index }) {
       const p = (f) => at + len * f;
       const d = (f) => len * f;
-      // The dissolved brain is fully mixed in: switch to brain → quantum.
-      // The held nodes (lowest aRand) expand first.
-      tl.set(S, { plate: index, from: 'brain', to: 'quantum', mix: 0, lag: 0.55 }, p(0));
+      // The dissolved graph is fully mixed in: switch to graph → quantum.
+      // The held root network (lowest aRand) expands first.
+      tl.set(S, { plate: index, from: 'graph', to: 'quantum', mix: 0, lag: 0.55 }, p(0));
       exitEra(tl, q, 2, p(0), d(0.08));
 
       // 0–25%: the held nodes expand into the probability cloud. Title enters.
@@ -175,9 +183,9 @@ export const chapters = [
   {
     // PURPOSE: the story resolves into the Orcapus logo.
     id: 'purpose',
-    anchor: 'purpose',
+    anchor: 'about',
     plate: 'PL. IV · EVERY ERA',
-    length: 140,
+    length: CHAPTER,
     build(tl, { at, len, q, index, purposeLines }) {
       const p = (f) => at + len * f;
       const d = (f) => len * f;
@@ -200,10 +208,7 @@ export const chapters = [
         reveal(tl, words, p(0.2 + (0.2 * k) / Math.max(1, lines)), d(0.08));
       });
 
-      // 45–75%: the Earth becomes the O. Rotation slows to a stop and it turns
-      // to face the camera, upright; then the particles stream onto the outline
-      // into the white ring, and the rim-lit left limb slides out into the
-      // green crescent.
+      // 45–75%: the Earth becomes the O.
       ft(tl, S, { spinSpeed: 1 }, { spinSpeed: 0, ease: 'power2.out', duration: d(0.1) }, p(0.45));
       ft(tl, S, { lock: 0 }, { lock: 1, ease: 'power2.inOut', duration: d(0.1) }, p(0.45));
       ft(tl, S, { earthScale: 1.2 }, { earthScale: 0.8, ease: 'power2.inOut', duration: d(0.1) }, p(0.45));
@@ -220,4 +225,117 @@ export const chapters = [
       ft(tl, S, { logoFade: 0 }, { logoFade: 1, ease: 'none', duration: d(0.08) }, p(0.91));
     },
   },
+  {
+    // PRINCIPLES: the words lead; the world is dim and ordered.
+    id: 'principles',
+    anchor: 'philosophy',
+    plate: 'PL. V · PRINCIPLES',
+    length: CHAPTER,
+    build(tl, { at, len, q, index, flight, anchorBox, headerImg, headerBox }) {
+      const p = (f) => at + len * f;
+      const d = (f) => len * f;
+      tl.set(S, { plate: index }, p(0));
+
+      // 0–15%: the crisp logo shrinks into the header's logo position (and is
+      // the header logo from then on); its particles release into a faint
+      // field. The Chapter IV copy steps out; the intro line enters.
+      // (Explicit from-values, not tl.set: a set records whatever value it finds
+      // on first render, which after a restore jump can be the wrong one.)
+      ft(tl, q('.purpose-logo-img'), { opacity: 1 }, { opacity: 0, ease: 'none', duration: 0.01 }, p(0));
+      ft(tl, flight, { opacity: 0 }, { opacity: 1, ease: 'none', duration: 0.01 }, p(0));
+      if (headerImg && headerBox && anchorBox.height) {
+        const hb = headerBox;
+        const scale = (hb.height * 1.03) / anchorBox.height; // crop box ≈ the crescent's diameter
+        const left = hb.left - 0.005 * anchorBox.width * scale; // crescent's left edge on the mark's
+        const top = hb.top + hb.height / 2 - 0.479 * anchorBox.height * scale; // O centre on the mark's centre
+        ft(tl, flight, { x: 0, y: 0, scale: 1 }, { x: left - anchorBox.left, y: top - anchorBox.top, scale, ease: 'power2.inOut', duration: d(0.13) }, p(0.01));
+        ft(tl, headerImg, { opacity: 1 }, { opacity: 0, ease: 'none', duration: d(0.03) }, p(0.11));
+      }
+      fadeOut(tl, q('.purpose-copy'), p(0), d(0.07));
+      tl.set(S, { from: 'logo', to: 'dust', mix: 0, lag: 0.6 }, p(0));
+      ft(tl, S, { mix: 0, dim: 1 }, { mix: 1, dim: 0.5, ease: 'power1.inOut', duration: d(0.15) }, p(0));
+      reveal(tl, q('.principles-intro .ln-inner'), p(0.06), d(0.08));
+      ft(tl, S, { camDolly: 0.97 }, { camDolly: 1.02, ease: 'none', duration: d(1) }, p(0));
+
+      // 15–40%: Clarity. The field snaps from noise into a precise grid.
+      tl.set(S, { from: 'dust', to: 'grid', mix: 0, lag: 0.25 }, p(0.15));
+      ft(tl, S, { mix: 0 }, { mix: 1, ease: 'power3.inOut', duration: d(0.1) }, p(0.15));
+      reveal(tl, q('.principle-1 .ln-inner'), p(0.16), d(0.07));
+      fadeIn(tl, q('.principle-1 .principle-text'), p(0.2), d(0.05));
+      fadeOut(tl, q('.principle-1'), p(0.36), d(0.04));
+
+      // 40–65%: Longevity. Slow concentric rings expanding outward.
+      tl.set(S, { from: 'grid', to: 'rings', mix: 0, lag: 0.5 }, p(0.4));
+      ft(tl, S, { mix: 0 }, { mix: 1, ease: 'power1.inOut', duration: d(0.12) }, p(0.4));
+      reveal(tl, q('.principle-2 .ln-inner'), p(0.41), d(0.07));
+      fadeIn(tl, q('.principle-2 .principle-text'), p(0.45), d(0.05));
+      fadeOut(tl, q('.principle-2'), p(0.61), d(0.04));
+
+      // 65–90%: Purpose. Everything streams toward one bright green point.
+      tl.set(S, { from: 'rings', to: 'converge', mix: 0, lag: 0.5 }, p(0.65));
+      ft(tl, S, { mix: 0 }, { mix: 1, ease: 'power1.inOut', duration: d(0.12) }, p(0.65));
+      reveal(tl, q('.principle-3 .ln-inner'), p(0.66), d(0.07));
+      fadeIn(tl, q('.principle-3 .principle-text'), p(0.7), d(0.05));
+      // 90–100%: hold.
+    },
+  },
+  {
+    // PRODUCTS: the O, and each product as a moon.
+    id: 'products',
+    anchor: 'products',
+    plate: 'PL. VI · PRODUCTS',
+    length: CHAPTER,
+    build(tl, { at, len, q, index }) {
+      const p = (f) => at + len * f;
+      const d = (f) => len * f;
+      tl.set(S, { plate: index }, p(0));
+      fadeOut(tl, q('.principles'), p(0), d(0.06));
+
+      // 0–20%: the field gathers into a small O; each product's mark gathers
+      // in its brand colour and settles into orbit.
+      tl.set(S, { from: 'converge', to: 'orbit', mix: 0, lag: 0.5 }, p(0));
+      ft(tl, S, { mix: 0, dim: 0.5 }, { mix: 1, dim: 0.95, ease: 'power1.inOut', duration: d(0.2) }, p(0));
+      fadeIn(tl, q('.products-label'), p(0.05), d(0.06));
+
+      // 20–85%: the orbit runs on the clock; the moons are live links.
+      ft(tl, S, { moonPresence: 0 }, { moonPresence: 1, ease: 'none', duration: d(0.02) }, p(0.19));
+      ft(tl, S, { camDolly: 1.02 }, { camDolly: 0.95, ease: 'none', duration: d(0.65) }, p(0.2));
+      ft(tl, S, { moonPresence: 1 }, { moonPresence: 0, ease: 'none', duration: d(0.02) }, p(0.84));
+
+      // 85–100%: the O and the moons fade back into a dim field.
+      tl.set(S, { from: 'orbit', to: 'dust', mix: 0, lag: 0.5 }, p(0.85));
+      ft(tl, S, { mix: 0, dim: 0.95 }, { mix: 1, dim: 0.55, ease: 'power1.inOut', duration: d(0.15) }, p(0.85));
+      fadeOut(tl, q('.products-label'), p(0.85), d(0.08));
+    },
+  },
+  {
+    // ENGINEERING: a content section scrolling over slow data streams.
+    id: 'engineering',
+    flow: '#engineering',
+    plate: 'PL. VII · ENGINEERING',
+    build(tl, { at, len, index }) {
+      const p = (f) => at + len * f;
+      const d = (f) => len * f;
+      tl.set(S, { plate: index, from: 'dust', to: 'streams', mix: 0, lag: 0.4 }, p(0));
+      ft(tl, S, { mix: 0 }, { mix: 1, ease: 'power1.inOut', duration: d(0.3) }, p(0));
+      ft(tl, S, { camDolly: 0.95 }, { camDolly: 1, ease: 'none', duration: d(1) }, p(0));
+    },
+  },
+  {
+    // CONTACT: the field gathers back into a small, calm Earth. The story
+    // ends where it began.
+    id: 'contact',
+    flow: '.contact-chapter',
+    plate: 'PL. VIII · CONTACT',
+    build(tl, { at, len, index }) {
+      const p = (f) => at + len * f;
+      const d = (f) => len * f;
+      tl.set(S, { plate: index, from: 'streams', to: 'earthEnd', mix: 0, lag: 0.45 }, p(0));
+      ft(tl, S, { mix: 0, dim: 0.55 }, { mix: 1, dim: 0.8, ease: 'power1.inOut', duration: d(0.45) }, p(0));
+      ft(tl, S, { lock: 1, spinSpeed: 0 }, { lock: 0, spinSpeed: 0.6, ease: 'power1.inOut', duration: d(0.4) }, p(0));
+    },
+  },
 ];
+
+/** Scroll length of the pinned chapters (the track), in track units. */
+export const FIXED_TOTAL = chapters.filter((c) => !c.flow).reduce((sum, c) => sum + c.length, 0);

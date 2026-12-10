@@ -10,15 +10,12 @@
  * Nodes sit on the hemisphere surfaces; edges join near neighbours (one
  * LineSegments, capped). The held core (BRAIN.hold of the nodes, near the top
  * of the midline) gets the lowest-aRand particles: Chapter I's remnant dot
- * divides into these first, and they are what stays after the dissolve.
- *
- * Sparkles: four-point stars (✦) around the brain, given to the highest-aRand
- * particles. style.w = 2 + order (pop-in order); alt = the star's centre.
- * Everything else: style.w = node hash (dissolve timing).
+ * divides into these first, and they open out into the knowledge graph's
+ * root cluster. style.w = node hash.
  */
 import { gauss } from './gauss';
 
-export const BRAIN = { hold: 0.06, sparkleShare: 0.16 };
+export const BRAIN = { hold: 0.06 };
 
 const LOBES = [
   // cx, cy, rx, ry, depth (half-thickness of a hemisphere)
@@ -94,7 +91,7 @@ function outlinePoint(rand) {
   return [dx * r, dy * r + 0.05, side * (GAP + rand() * 0.1)];
 }
 
-export function buildBrain(count, rand, aRand, { nodes: nodeTarget, maxEdges, sparkles: starCount }) {
+export function buildBrain(count, rand, aRand, { nodes: nodeTarget, maxEdges }) {
   // Nodes: spread over the surfaces, kept apart.
   const nodes = [];
   const minD = 0.11;
@@ -159,49 +156,20 @@ export function buildBrain(count, rand, aRand, { nodes: nodeTarget, maxEdges, sp
     });
   });
 
-  // Sparkle stars around the brain.
-  const stars = [];
-  let guard = 0;
-  while (stars.length < starCount && guard++ < 6000) {
-    const c = [(rand() * 2 - 1) * 2.3, (rand() * 2 - 1) * 1.45, (rand() - 0.5) * 0.6];
-    const [mx, my] = [c[0], c[1] - 0.05];
-    if ((mx / 1.35) ** 2 + (my / 1.05) ** 2 < 1) continue; // keep the brain clear
-    if (stars.some((s) => Math.hypot(s.c[0] - c[0], s.c[1] - c[1]) < 0.32)) continue;
-    stars.push({ c, r: 0.06 + rand() * 0.12, order: rand(), green: rand() < 0.2 });
-  }
-  stars.sort((a, b) => a.order - b.order);
-
   // Particles.
   const position = new Float32Array(count * 3);
-  const alt = new Float32Array(count * 3);
   const style = new Float32Array(count * 4);
   const coreNodes = nodes.filter((n) => n.core);
   const otherNodes = nodes.filter((n) => !n.core);
   const otherEdges = edges.filter(([a, b]) => !(nodes[a].core && nodes[b].core));
-  const sparkleCut = 1 - BRAIN.sparkleShare;
-  let sparkleN = 0;
   for (let i = 0; i < count; i++) {
     let p;
     let st;
-    let q = null;
     if (aRand[i] < BRAIN.hold) {
       const n = coreNodes[Math.floor(rand() * coreNodes.length)];
       const s = rand() < 0.85 ? 0.018 : 0.05;
       p = [n.p[0] + gauss(rand) * s, n.p[1] + gauss(rand) * s, n.p[2] + gauss(rand) * s];
       st = [rand() < 0.45 ? 1 : 0, 0.7 + rand() * 0.25, 1, n.hash];
-    } else if (aRand[i] >= sparkleCut && stars.length) {
-      // ✦: |x|^(2/3) + |y|^(2/3) <= r^(2/3), filled, denser toward the middle.
-      const star = stars[Math.floor(rand() * stars.length)];
-      let x;
-      let y;
-      do {
-        x = (rand() * 2 - 1) * star.r;
-        y = (rand() * 2 - 1) * star.r;
-      } while (Math.abs(x) ** (2 / 3) + Math.abs(y) ** (2 / 3) > star.r ** (2 / 3));
-      p = [star.c[0] + x, star.c[1] + y, star.c[2]];
-      q = star.c;
-      st = [star.green ? 1 : 0, 0.55 + rand() * 0.3, 0.9, 2 + star.order * 0.98];
-      sparkleN++;
     } else {
       const pick = rand();
       if (pick < 0.24) {
@@ -233,16 +201,13 @@ export function buildBrain(count, rand, aRand, { nodes: nodeTarget, maxEdges, sp
       }
     }
     position.set(p, i * 3);
-    alt.set(q || p, i * 3);
     style.set(st, i * 4);
   }
 
   return {
     position,
-    alt,
     style,
     joined: count,
-    sparkleN,
     edges: { position: ePos, t: eT, rand: eRand, core: eCore, hash: eHash, hash2: eHash2, count: E },
   };
 }

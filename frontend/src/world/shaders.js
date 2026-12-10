@@ -12,16 +12,28 @@
  *   kind 2 boom     ".com" letters, copies and the chart line. fx.x burst
  *                   (shatter + gravity; the remnant stays as the dot),
  *                   fx.y chart spike, fx.z crash, fx.w chart fade
- *   kind 3 brain    fx.x dissolve: nodes drift away and fade, the held core
- *                   stays; fx.y frenzy shimmer; fx.z sparkles pop in.
- *                   style.w = node hash, or 2 + order for a sparkle
+ *   kind 3 brain    fx.y frenzy shimmer. style.w = node hash
  *   kind 4 quantum  style.w 2..4 = orbital ring (each rotates on its own);
  *                   fx.x superposition: flicker between aTo and aToAlt;
  *                   fx.y breathing
  *   kind 5 logo     fx.x fade (the crisp logo.png takes over)
+ *   kind 6 graph    knowledge graph. fx.y grow: each particle sprouts from
+ *                   alt (its parent cluster) at its birth; fx.x dissolve
+ *                   (nodes drift away, the held root stays); fx.z frenzy.
+ *                   style.w = floor(birth × 1000) + node hash
+ *   kind 7 rings    concentric rings expanding slowly outward on the clock
+ *                   (style.w = ring phase; scale.x = outer radius)
+ *   kind 8 converge streams toward one point (style.w 0 = the point,
+ *                   1 = a stream particle starting at alt)
+ *   kind 9 orbit    the O (w 0), a dim field in world units (w 1), product
+ *                   moons (w 2 + i) placed at uMoon[i]; uMoonFx[i] = hover,
+ *                   sweep, burst, depth fade
+ *   kind 10 streams horizontal data streams (position.x = phase, style.w = speed)
  *
- * Then divergence-free flow drift (ABC flow) × uNoise, size attenuation.
- * Fragment: soft round dot, white → #09B264.
+ * style.x is white → green (0..1), or 2 + i for product i's brand colour.
+ * Then divergence-free flow drift (ABC flow) × uNoise, size attenuation, and
+ * uDim (the whole world dims so the words lead in Chapter V).
+ * Fragment: soft round dot in the particle's colour.
  */
 
 const DISSOLVE = /* glsl */ `
@@ -66,9 +78,16 @@ uniform float uRemnant;
 uniform float uHold;
 uniform float uGravity;
 uniform vec3 uDot;
+uniform float uDim;
+uniform vec4 uMoon[4];
+uniform vec4 uMoonFx[4];
+uniform vec3 uMoonColor[4];
 
 varying float vAlpha;
-varying float vColorMix;
+varying vec3 vColor;
+
+const vec3 WHITE = vec3(1.0);
+const vec3 GREEN = vec3(0.035, 0.698, 0.392);
 
 ${DISSOLVE}
 
@@ -87,14 +106,16 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
   alpha = st.y;
   green = st.x;
 
-  if (kind > 0.5 && kind < 1.5) {
+  int k = int(kind + 0.5);
+
+  if (k == 1) {
     // Earth
     if (st.w > 0.5) p = uSpin * p;
     outP = p * scale + offset;
     return;
   }
 
-  if (kind > 1.5 && kind < 2.5) {
+  if (k == 2) {
     // Dot-com boom: chart line (style.w = 2 + u), letters and copies (w = 0)
     if (st.w > 1.5) {
       float u = st.w - 2.0;
@@ -137,37 +158,102 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
     return;
   }
 
-  if (kind > 2.5 && kind < 3.5) {
-    // AI brain network (style.w = node hash) and sparkles (style.w = 2 + order)
-    if (st.w > 1.5) {
-      float o = st.w - 2.0;
-      float a = clamp((fx.z - o * 0.85) / 0.15, 0.0, 1.0);
-      float pop = a * (1.0 + 0.35 * sin(a * 3.14159));
-      vec3 q = alt + (p - alt) * pop;
-      outP = q * scale + offset;
-      alpha *= a * (1.0 - smoothstep(0.0, 0.3, fx.x)) * (0.75 + 0.25 * sin(uTime * 5.0 + o * 40.0));
-      return;
-    }
+  if (k == 3) {
+    // AI brain network (style.w = node hash)
     p = uMeshRot * p;
-    vec3 w = p * scale + offset;
     alpha *= 1.0 + fx.y * 0.7 * sin(uTime * (12.0 + st.w * 18.0) + st.w * 60.0);
+    outP = p * scale + offset;
+    return;
+  }
+
+  if (k == 6) {
+    // Knowledge graph: sprout at birth, pulse, dissolve.
+    float birth = floor(st.w) / 1000.0;
+    float h = fract(st.w);
+    float g = smoothstep(0.0, 1.0, clamp((fx.y - birth) / 0.06, 0.0, 1.0));
+    p = mix(alt, p, g);
+    alpha *= g * (1.0 + fx.z * 0.6 * sin(uTime * (10.0 + h * 14.0) + h * 50.0));
+    vec3 w = p * scale + offset;
     if (fx.x > 0.0 && aRand >= uHold) {
       float fade;
-      w += dissolveOffset(p, st.w, fx.x, fade) * scale.x;
+      w += dissolveOffset(p, h, fx.x, fade) * scale.x;
       alpha *= fade;
     }
     outP = w;
     return;
   }
 
-  if (kind > 4.5) {
+  if (k == 7) {
+    // Rings: each ring expands slowly outward, fading in at the centre and out at the edge.
+    float ph = fract(st.w + uTime * 0.011);
+    alpha *= smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.7, 1.0, ph));
+    outP = vec3(p.xy * ph * scale.x, p.z) + offset;
+    return;
+  }
+
+  if (k == 8) {
+    // Converge: streams accelerate into one bright point.
+    if (st.w < 0.5) {
+      alpha *= 0.85 + 0.15 * sin(uTime * 2.0 + aRand * 30.0);
+      outP = p * scale + offset;
+      return;
+    }
+    float ph = fract(aRand * 13.7 + uTime * (0.045 + fract(aRand * 7.1) * 0.04));
+    float kk = pow(ph, 1.6);
+    alpha *= smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.9, 1.0, ph)) * (0.6 + kk);
+    green = smoothstep(0.55, 1.0, kk);
+    outP = mix(alt, p, kk) * scale + offset;
+    return;
+  }
+
+  if (k == 9) {
+    // Orbit: the O, the dim field, and the product moons.
+    if (st.w < 0.5) {
+      outP = p * scale + offset;
+      return;
+    }
+    if (st.w < 1.5) {
+      outP = p;
+      return;
+    }
+    int i = int(st.w - 2.0 + 0.5);
+    vec4 m = uMoon[i];
+    vec4 f = uMoonFx[i];
+    float hover = f.x;
+    vec3 q = p * m.w * (1.0 + 0.4 * hover);
+    // A light sweep across the mark while hovered (echoing the launch shine).
+    float sw = p.x * 0.8 + p.y * 0.35;
+    float band = 1.0 - smoothstep(0.0, 0.12, abs(sw - (f.y * 2.4 - 1.2)));
+    alpha *= (1.0 + band * 2.2 * hover) * f.w;
+    vec3 w = m.xyz + q + vec3(0.0, 0.0, hover * 0.6);
+    if (f.z > 0.0) {
+      // Click: burst outward and toward the camera, flooding the screen.
+      float hh = fract(aRand * 37.3);
+      vec3 dir = normalize(vec3(p.xy * 1.5 + (vec2(hh, fract(aRand * 11.9)) - 0.5) * 0.9, 0.0) + vec3(1e-4));
+      float b = f.z;
+      w += dir * b * b * 2.5 + (cameraPosition - w) * (0.9 * smoothstep(0.0, 1.0, b) * (0.75 + 0.2 * hh));
+      alpha *= 1.0 + b * 1.5;
+    }
+    outP = w;
+    return;
+  }
+
+  if (k == 10) {
+    // Data streams: each lane flows slowly sideways and wraps.
+    float x = fract(p.x + uTime * st.w);
+    alpha *= smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.94, 1.0, x));
+    outP = vec3((x * 2.0 - 1.0) * scale.x, p.y * scale.y, p.z) + offset;
+    return;
+  }
+
+  if (k == 5) {
     // Logo (u, v in the crop box; scale/offset map it onto the <img> box)
     alpha *= 1.0 - fx.x;
     outP = p * scale + offset;
     return;
   }
 
-  if (kind > 3.5) {
+  if (k == 4) {
     // Quantum cloud, with superposition
     if (st.w > 1.5) {
       p = ringRot(st.w, p);
@@ -200,7 +286,9 @@ void main() {
   placeSide(uToKind, aTo, aToAlt, aStyleTo, uToFx, uToScale, uToOffset, b, alphaB, greenB);
   vec3 p = mix(a, b, e);
   float alpha = mix(alphaA, alphaB, e);
-  float green = mix(greenA, greenB, e);
+  vec3 colA = aStyleFrom.x > 1.5 ? uMoonColor[int(aStyleFrom.x - 2.0 + 0.5)] : mix(WHITE, GREEN, greenA);
+  vec3 colB = aStyleTo.x > 1.5 ? uMoonColor[int(aStyleTo.x - 2.0 + 0.5)] : mix(WHITE, GREEN, greenB);
+  vec3 col = mix(colA, colB, e);
   float size = mix(aStyleFrom.z, aStyleTo.z, e);
 
   // Earth lighting: rim on the left limb, dim back hemisphere.
@@ -223,30 +311,31 @@ void main() {
   gl_Position = projectionMatrix * mv;
   gl_PointSize = max(1.0, uSize * size * uPixelRatio * (4.0 / -mv.z) * (1.0 + rim * 0.35));
 
-  vAlpha = max(0.0, alpha) * facing * (1.0 + rim * 1.4);
-  vColorMix = clamp(green + rim * 0.9, 0.0, 1.0);
+  vAlpha = max(0.0, alpha) * facing * (1.0 + rim * 1.4) * uDim;
+  vColor = mix(col, GREEN, clamp(rim * 0.9, 0.0, 1.0));
 }
 `;
 
 export const fragmentShader = /* glsl */ `
 varying float vAlpha;
-varying float vColorMix;
+varying vec3 vColor;
 
 void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
   float a = pow(1.0 - d * 2.0, 1.6);
-  vec3 col = mix(vec3(1.0), vec3(0.035, 0.698, 0.392), vColorMix);
-  gl_FragColor = vec4(col, a * vAlpha);
+  gl_FragColor = vec4(vColor, a * vAlpha);
 }
 `;
 
 /**
- * Mesh edges (one LineSegments). Each edge has a fixed random aEdge (pulse
- * timing). During the dissolve an edge snaps, with a brief flash, the moment
- * the first of its two nodes starts to drift (aHash / aHash2 = the two node
- * hashes), so edges cut one by one and never stretch. Core edges (both ends
- * in the held network) never snap.
+ * Links (one LineSegments holding two sets: aSet 0 = the brain, aSet 1 = the
+ * knowledge graph; together within the edge budget). Each edge has a fixed
+ * random aEdge (pulse timing). Graph links sprout from aOrigin at aBirth as
+ * uGrow passes it. During the dissolve an edge snaps, with a brief flash, the
+ * moment the first of its two nodes starts to drift (aHash / aHash2 = the two
+ * node hashes), so edges cut one by one and never stretch. Core edges (both
+ * ends in the held network) never snap.
  */
 export const edgeVertexShader = /* glsl */ `
 attribute float aT;
@@ -254,14 +343,21 @@ attribute float aEdge;
 attribute float aCore;
 attribute float aHash;
 attribute float aHash2;
+attribute float aSet;
+attribute float aBirth;
+attribute vec3 aOrigin;
 
 uniform mat3 uMeshRot;
 uniform vec3 uScale;
 uniform vec3 uOffset;
+uniform vec3 uGScale;
+uniform vec3 uGOffset;
+uniform float uGrow;
 uniform float uDissolve;
 uniform float uAlphaCore;
 uniform float uAlphaAll;
 uniform float uPresence;
+uniform float uGPresence;
 
 varying float vT;
 varying float vEdge;
@@ -271,8 +367,11 @@ varying float vFlash;
 ${DISSOLVE}
 
 void main() {
-  vec3 p = uMeshRot * position;
-  vec3 w = p * uScale + uOffset;
+  bool graph = aSet > 0.5;
+  float sprout = graph && aBirth > 0.0 ? smoothstep(0.0, 1.0, clamp((uGrow - aBirth) / 0.06, 0.0, 1.0)) : 1.0;
+  vec3 p = graph ? mix(aOrigin, position, sprout) : uMeshRot * position;
+  vec3 sc = graph ? uGScale : uScale;
+  vec3 w = p * sc + (graph ? uGOffset : uOffset);
   float alpha = uAlphaAll;
   float flash = 0.0;
   if (aCore > 0.5) {
@@ -280,7 +379,7 @@ void main() {
   } else {
     if (uDissolve > 0.0) {
       float fade;
-      w += dissolveOffset(p, aHash, uDissolve, fade) * uScale.x;
+      w += dissolveOffset(p, aHash, uDissolve, fade) * sc.x;
     }
     float on = step(0.0001, uDissolve);
     float snapAt = min(aHash, aHash2) * 0.45 + aEdge * 0.03;
@@ -291,7 +390,7 @@ void main() {
   vT = aT;
   vEdge = aEdge;
   vFlash = flash;
-  vAlpha = alpha * uPresence;
+  vAlpha = alpha * sprout * (graph ? uGPresence : uPresence);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(w, 1.0);
 }
 `;
