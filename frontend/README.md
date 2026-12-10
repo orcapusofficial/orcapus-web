@@ -1,92 +1,15 @@
-# Orcapus Frontend
+# Orcapus frontend
 
-React frontend for the Orcapus website. Built with Vite for fast development.
+The Every Era site (Vite + React 18, three.js, GSAP, Lenis). See the [root README](../README.md) for what it is, the folder layout, adding products, deployment and the contact form.
 
-## Features
+## Scripts
 
-- Modern React with hooks
-- Dark theme with subtle green accent
-- Fully responsive design
-- Smooth animations and transitions
-- Contact form with backend integration
-- Typography-driven, minimal UI
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server at http://localhost:5173 |
+| `npm run dev:host` | Dev server on your network, for phone testing |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run gen:mask` | Regenerate `src/data/land-mask.json` (the Earth's land mask) |
 
-## Setup
-
-1. Install dependencies:
-```bash
-npm install
-```
-
-2. Run development server:
-```bash
-npm run dev
-```
-
-3. Open http://localhost:5173
-
-## Build
-
-```bash
-npm run build
-```
-
-Output will be in the `dist/` directory.
-
-## Project Structure
-
-```
-frontend/
-├── src/
-│   ├── components/
-│   │   ├── Hero.jsx/.css
-│   │   ├── About.jsx/.css
-│   │   ├── Engineering.jsx/.css
-│   │   ├── Building.jsx/.css
-│   │   ├── Philosophy.jsx/.css
-│   │   ├── Contact.jsx/.css
-│   │   └── Footer.jsx/.css
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-├── index.html
-├── package.json
-└── vite.config.js
-```
-
-## Design System
-
-### Colors
-- Background: `#0a0a0a`
-- Secondary BG: `#111111`
-- Text: `#e8e8e8`
-- Secondary Text: `#a0a0a0`
-- Accent: `#3d7a5c` (subtle green)
-
-### Typography
-- System font stack
-- Responsive font sizes with `clamp()`
-- Generous line-height for readability
-
-### Spacing
-- xs: 0.5rem
-- sm: 1rem
-- md: 2rem
-- lg: 4rem
-- xl: 6rem
-
-## Sections
-
-1. **Hero** - Logo, slogan, CTA
-2. **About** - Company overview
-3. **Engineering** - Capabilities (4 cards)
-4. **Building** - Current projects
-5. **Philosophy** - Core values
-6. **Contact** - Form + email
-7. **Footer** - Credits
-
-## API Integration
-
-Contact form submits to `http://localhost:8000/contact`
-
-Update API URL in `Contact.jsx` for production.
+Add `?fps` to the URL for an FPS readout.
