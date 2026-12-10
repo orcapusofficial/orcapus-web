@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import RevealHeading from './RevealHeading';
 import './Contact.css';
 
 const Contact = () => {
@@ -72,10 +73,10 @@ const Contact = () => {
   return (
     <section id="contact" className="contact section">
       <div className="container">
-        <h2 className="section-title">Get In Touch</h2>
+        <RevealHeading className="section-title" text="Get In Touch" />
         
         <div className="contact-content">
-          <div className="contact-info">
+          <div className="contact-info" data-reveal="fade">
             <p className="contact-text">
               Interested in working together or learning more about what we're building?
             </p>
@@ -84,7 +85,7 @@ const Contact = () => {
             </p>
           </div>
 
-          <form className="contact-form" onSubmit={handleSubmit}>
+          <form className="contact-form" onSubmit={handleSubmit} data-reveal="fade">
             <div className="form-group">
               <label htmlFor="name">Name</label>
               <input

@@ -16,6 +16,7 @@ const links = [
 
 const Header = () => {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef(null);
   const menuRef = useRef(null);
   const firstLinkRef = useRef(null);
@@ -44,6 +45,24 @@ const Header = () => {
     };
   }, [open]);
 
+  // Transparent over the hero; a blurred dark glass bar once past 40px.
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 40);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
   // Close the dropdown if the viewport grows past the mobile breakpoint.
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 620px)');
@@ -53,9 +72,9 @@ const Header = () => {
   }, []);
 
   return (
-    <header className="site-header">
+    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="header-inner">
-        <a href="#top" className="header-logo" aria-label="Orcapus, back to top">
+        <a href="#top" className="header-logo" aria-label="Orcapus, back to top" data-load="logo">
           {/* TODO Phase 3: replace with <LogoMark /> */}
           <img src="/favicon-32.png" width="28" height="28" alt="" />
         </a>
@@ -63,7 +82,7 @@ const Header = () => {
         <nav className="header-nav" aria-label="Primary">
           <ul>
             {links.map((l) => (
-              <li key={l.href}>
+              <li key={l.href} data-load="nav">
                 <a href={l.href} className="nav-link">{l.label}</a>
               </li>
             ))}
@@ -71,11 +90,12 @@ const Header = () => {
         </nav>
 
         <div className="header-actions">
-          <a href="#contact" className="button-primary header-contact">Contact</a>
+          <a href="#contact" className="button-primary header-contact" data-load="contact">Contact</a>
           <button
             ref={toggleRef}
             type="button"
             className="menu-toggle glass"
+            data-load="contact"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}

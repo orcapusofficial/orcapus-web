@@ -151,8 +151,31 @@ button {
   scroll-margin-top: var(--header-h);
 }
 
+/* Display section headings; each word sits in a clip mask for the line reveal. */
 .section-title {
   margin-bottom: var(--spacing-lg);
+  font-size: clamp(40px, 6vw, 96px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.rl-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* room for descenders inside the clip */
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.rl-word {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+
+.container--wide {
+  max-width: 1440px;
 }
 
 .section-label {
@@ -193,6 +216,18 @@ textarea:focus {
 textarea {
   resize: vertical;
   min-height: 150px;
+}
+
+/* Film grain: a small SVG noise tile over everything, ~4% opacity. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
 
 .visually-hidden {

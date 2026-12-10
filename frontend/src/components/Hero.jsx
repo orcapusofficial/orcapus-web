@@ -1,10 +1,11 @@
 /**
  * Hero Component
- * One viewport: globe (right of centre), headline stack (bottom-left),
- * compact product card (bottom-right).
+ * One viewport: rotating globe (right of centre, cropped by the right edge),
+ * headline stack (bottom-left), compact product card (bottom-right).
  */
 
 import React from 'react';
+import Globe from './Globe';
 import ProductCard from './ProductCard';
 import { products } from '../data/products';
 import './Hero.css';
@@ -14,8 +15,11 @@ const Hero = () => {
 
   return (
     <section id="top" className="hero">
-      {/* TODO Phase 4: <Globe /> renders here */}
-      <div className="hero-globe" aria-hidden="true" />
+      <div className="hero-stage" aria-hidden="true">
+        <div className="hero-globe" data-load="globe">
+          <Globe />
+        </div>
+      </div>
 
       <div className="hero-inner">
         <div className="hero-copy">
@@ -23,10 +27,10 @@ const Hero = () => {
             <span className="line"><span className="line-inner">Engineering</span></span>{' '}
             <span className="line"><span className="line-inner">Every Era</span></span>
           </h1>
-          <p className="hero-description">
+          <p className="hero-description" data-load="body">
             Building products through thoughtful technology, designed for humanity.
           </p>
-          <div className="hero-actions">
+          <div className="hero-actions" data-load="actions">
             <a href="#products" className="button-primary hero-cta">
               Explore Our Work
             </a>
@@ -34,7 +38,9 @@ const Hero = () => {
         </div>
 
         {featured && (
-          <ProductCard product={featured} size="compact" className="hero-card" />
+          <div className="hero-card" data-load="card">
+            <ProductCard product={featured} size="compact" playOn="hero" />
+          </div>
         )}
       </div>
     </section>

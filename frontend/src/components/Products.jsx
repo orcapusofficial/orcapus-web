@@ -12,11 +12,11 @@ const Products = () => {
   return (
     <section id="products" className="products section">
       <div className="container">
-        <h2 className="section-label">Products</h2>
+        <h2 className="section-label" data-reveal="fade">Products</h2>
         <ul className="products-grid">
           {products.map((p) => (
-            <li key={p.id}>
-              <ProductCard product={p} size="full" />
+            <li key={p.id} data-reveal="fade">
+              <ProductCard product={p} size="full" playOn="enter" tilt />
             </li>
           ))}
         </ul>

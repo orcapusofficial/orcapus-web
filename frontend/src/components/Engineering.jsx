@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import RevealHeading from './RevealHeading';
 import './Engineering.css';
 
 const Engineering = () => {
@@ -32,11 +33,11 @@ const Engineering = () => {
 
   return (
     <section id="engineering" className="engineering section">
-      <div className="container">
-        <h2 className="section-title">What We Engineer</h2>
-        <ol className="numbered-list">
+      <div className="container container--wide">
+        <RevealHeading className="section-title" text="What We Engineer" />
+        <ol className="numbered-list" data-reveal-list>
           {capabilities.map((capability, index) => (
-            <li key={index} className="numbered-item engineering-item">
+            <li key={index} className="numbered-item engineering-item" data-reveal-item>
               <span className="numbered-index" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
               </span>
