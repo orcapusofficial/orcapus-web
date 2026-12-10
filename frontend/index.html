@@ -18,6 +18,11 @@
     <script>document.documentElement.classList.add('motion-pending')</script>
   </head>
   <body>
+    <!-- Netlify Forms detection: keep these fields in sync with the React form (src/components/Contact.jsx). -->
+    <form name="contact" netlify netlify-honeypot="bot-field" hidden>
+      <input name="name"><input name="email"><textarea name="message"></textarea>
+      <input name="bot-field">
+    </form>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
