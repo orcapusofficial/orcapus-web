@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import '@fontsource-variable/manrope'
+import '@fontsource/instrument-serif/latin-400-italic.css'
+import '@fontsource/geist-mono/latin-400.css'
 import App from './App'
 import './index.css'
 

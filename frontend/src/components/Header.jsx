@@ -7,11 +7,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './Header.css';
 
+// Prototype: chapters for these aren't built yet, so every link goes to the
+// prototype-end marker. Point them at their chapter anchors as chapters land.
+const PROTOTYPE_END = '#prototype-end';
 const links = [
-  { href: '#about', label: 'About' },
-  { href: '#products', label: 'Products' },
-  { href: '#engineering', label: 'Engineering' },
-  { href: '#philosophy', label: 'Philosophy' },
+  { href: PROTOTYPE_END, label: 'About' },
+  { href: PROTOTYPE_END, label: 'Products' },
+  { href: PROTOTYPE_END, label: 'Engineering' },
+  { href: PROTOTYPE_END, label: 'Philosophy' },
 ];
 
 const Header = () => {
@@ -82,7 +85,7 @@ const Header = () => {
         <nav className="header-nav" aria-label="Primary">
           <ul>
             {links.map((l) => (
-              <li key={l.href} data-load="nav">
+              <li key={l.label} data-load="nav">
                 <a href={l.href} className="nav-link">{l.label}</a>
               </li>
             ))}
@@ -90,7 +93,7 @@ const Header = () => {
         </nav>
 
         <div className="header-actions">
-          <a href="#contact" className="button-primary header-contact" data-load="contact">Contact</a>
+          <a href={PROTOTYPE_END} className="button-primary header-contact" data-load="contact">Contact</a>
           <button
             ref={toggleRef}
             type="button"
@@ -110,7 +113,7 @@ const Header = () => {
       <div id="mobile-menu" ref={menuRef} className="mobile-menu glass" hidden={!open}>
         <ul>
           {links.map((l, i) => (
-            <li key={l.href}>
+            <li key={l.label}>
               <a
                 ref={i === 0 ? firstLinkRef : undefined}
                 href={l.href}

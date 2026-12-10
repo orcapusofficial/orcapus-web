@@ -1,51 +1,24 @@
 /**
- * Orcapus Website - Main Application Component
- * Engineering Every Era
+ * Orcapus — "Every Era" scroll film (prototype: Opening + Chapter I).
+ * One particle world behind the page (src/world), one scrubbed story on top
+ * (src/story). The earlier static sections stay in src/components until every
+ * chapter is built.
  */
 
-import React, { useLayoutEffect, useRef } from 'react';
+import React from 'react';
 import Header from './components/Header';
-import Hero from './components/Hero';
-import About from './components/About';
-import Products from './components/Products';
-import Engineering from './components/Engineering';
-import Building from './components/Building';
-import Philosophy from './components/Philosophy';
-import Contact from './components/Contact';
-import Footer from './components/Footer';
-import { gsap } from './motion/gsap';
-import { playHeroIntro } from './motion/heroIntro';
-import { initReveals } from './motion/reveals';
+import World from './world/World';
+import Story from './story/Story';
 
 function App() {
-  const rootRef = useRef(null);
-
-  useLayoutEffect(() => {
-    let stopIntro = () => {};
-    const ctx = gsap.context(() => {
-      stopIntro = playHeroIntro(rootRef.current);
-      initReveals(rootRef.current);
-    }, rootRef);
-    return () => {
-      stopIntro();
-      ctx.revert();
-    };
-  }, []);
-
   return (
-    <div ref={rootRef}>
+    <>
+      <World />
       <Header />
       <main>
-        <Hero />
-        <About />
-        <Products />
-        <Engineering />
-        <Building />
-        <Philosophy />
-        <Contact />
+        <Story />
       </main>
-      <Footer />
-    </div>
+    </>
   );
 }
 

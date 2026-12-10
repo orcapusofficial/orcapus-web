@@ -4,6 +4,15 @@
  * See CLAUDE.md for the banned-effects list.
  */
 
+/* General Sans (Fontshare, ITF Free Font License: src/assets/fonts/GeneralSans-LICENSE.txt) */
+@font-face {
+  font-family: 'General Sans';
+  src: url('./assets/fonts/GeneralSans-Variable.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Colour */
   --bg: #050505;          /* page / stage */
@@ -21,7 +30,9 @@
   --ease-soft: cubic-bezier(.16,1,.3,1);
 
   /* Type */
-  --font-sans: 'Manrope Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* Spacing */
   --spacing-xs: 0.5rem;
@@ -34,6 +45,7 @@
   --max-width: 1200px;
   --radius: 12px;
   --header-h: 72px;
+  --pad-x: max(2rem, env(safe-area-inset-left));
 }
 
 *,
@@ -45,7 +57,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* no CSS smooth scrolling: Lenis owns scrolling */
   background: var(--bg);
 }
 
@@ -248,5 +260,9 @@ body::after {
 
   .container {
     padding: 0 var(--spacing-sm);
+  }
+
+  :root {
+    --pad-x: max(1rem, env(safe-area-inset-left));
   }
 }
