@@ -1,5 +1,5 @@
 /**
- * Story Styles: track, fixed stage, chapter copy, product moons, flow
+ * Story Styles: track, fixed stage, chapter copy, product orbit, flow
  * chapters (VII, VIII), footer, HUD.
  */
 
@@ -71,19 +71,45 @@
 .lines .ln {
   display: block;
   overflow: hidden;
+  /* Room inside the clip for ascenders and descenders (line-height < 1). */
+  padding-top: 0.12em;
+  margin-top: -0.12em;
   padding-bottom: 0.1em;
   margin-bottom: -0.1em;
 }
 
 .lines .ln-inner {
   display: block;
-  transform-origin: 0 100%;
+}
+
+/*
+ * Text moves only through the individual `translate` property, driven by
+ * CSS variables the timelines tween (--ly: % of the line, --ty: px). The
+ * `transform` property stays none, so text always sits perfectly level.
+ */
+.ln-inner,
+.purpose-text .wi {
+  --ly: 0; /* own value: never inherited from a parent */
+  translate: 0 calc(var(--ly) * 1%);
+}
+
+.opening-copy,
+.opening-sub,
+.opening-actions,
+.era,
+.purpose-copy,
+.principles,
+.principle,
+.principle-text {
+  --ty: 0; /* own value: nested elements never add their parent's offset */
+  translate: 0 calc(var(--ty) * 1px);
 }
 
 /* Lines that start hidden (revealed by the intro or the master timeline). */
 .era .ln-inner,
 .motion-pending .opening .ln-inner {
-  transform: translateY(110%);
+  --ly: 110;
+  opacity: 0;
 }
 
 /* Opening */
@@ -112,17 +138,39 @@
 
 .motion-pending .opening-sub,
 .motion-pending .opening-actions,
-.motion-pending .hud-item,
 .motion-pending [data-load] {
   opacity: 0;
 }
 
-/* Era chapters */
+/* Era chapters. Chapter I stays at the top: the World fits its scene into
+   the space below this box. II and III are centred vertically (auto margins:
+   centred when there is room, never pushed under the header when not). */
 .era {
   position: absolute;
   top: calc(var(--header-h) + 9vh);
   left: var(--pad-x);
   right: var(--pad-x);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .era-2,
+  .era-3 {
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--header-h) + 2rem) 0 2rem;
+  }
+
+  .era-2 > :first-child,
+  .era-3 > :first-child {
+    margin-top: auto;
+  }
+
+  .era-2 > :last-child,
+  .era-3 > :last-child {
+    margin-bottom: auto;
+  }
 }
 
 .era-title {
@@ -138,14 +186,22 @@
   line-height: 1.05;
 }
 
-/* Chapter IV · Purpose: logo centred in the upper part, copy below it. */
+/* Chapter IV · Purpose: logo and copy as one block, centred vertically. */
 .purpose {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--header-h) + 6vh) var(--pad-x) 0;
+  padding: calc(var(--header-h) + 2rem) var(--pad-x) 2rem;
+}
+
+.purpose > :first-child {
+  margin-top: auto;
+}
+
+.purpose > :last-child {
+  margin-bottom: auto;
 }
 
 .purpose-logo {
@@ -205,15 +261,25 @@
 /* Hidden until the master timeline reveals them. */
 .purpose .ln-inner,
 .purpose-text .wi {
-  transform: translateY(110%);
+  --ly: 110;
+  opacity: 0;
 }
 
-/* Chapter V · Principles: one principle at a time, words first. */
+/* Chapter V · Principles: one principle at a time, words first; centred. */
 .principles {
   position: absolute;
-  top: calc(var(--header-h) + 9vh);
-  left: var(--pad-x);
-  right: var(--pad-x);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--header-h) + 2rem) var(--pad-x) 2rem;
+}
+
+.principles > :first-child {
+  margin-top: auto;
+}
+
+.principles > :last-child {
+  margin-bottom: auto;
 }
 
 .principles-intro {
@@ -224,16 +290,14 @@
   color: var(--muted);
 }
 
+/* The principles share one cell, so the list is as tall as the tallest. */
 .principles-list {
-  position: relative;
+  display: grid;
   list-style: none;
 }
 
 .principle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  grid-area: 1 / 1;
 }
 
 .principle-title {
@@ -249,7 +313,8 @@
 }
 
 .principles .ln-inner {
-  transform: translateY(110%);
+  --ly: 110;
+  opacity: 0;
 }
 
 /* Chapter VI · Products */
@@ -263,56 +328,144 @@
   opacity: 0;
 }
 
-.moons {
+/* The product system: a crisp layer above the canvas (ProductOrbit.jsx). */
+.orbit {
   position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: none;
 }
 
-.moon-link {
+.orbit-svg {
   position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 50%;
-  pointer-events: auto;
-  cursor: pointer;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.moon-readout {
-  position: absolute;
-  top: 0;
-  left: 0;
-  text-align: center;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.72);
-  pointer-events: none;
+.orbit-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 240ms var(--ease-soft);
 }
 
-.moon-tap {
-  display: none;
+.orbit-ring.is-hover {
+  stroke: var(--brand);
 }
 
-@media (hover: none) {
-  .moon-tap {
-    display: block;
-    margin-top: 0.35rem;
-    color: rgba(255, 255, 255, 0.5);
+.orbit-filament {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1px;
+  transition: stroke 240ms var(--ease-soft);
+}
+
+/* Dashes flowing along the filament, from Orcapus toward the product. */
+.orbit-flow {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+  animation: filament-flow 1.4s linear infinite;
+  transition: stroke 240ms var(--ease-soft);
+}
+
+.orbit-filament.is-hover,
+.orbit-flow.is-hover {
+  stroke: var(--brand);
+}
+
+@keyframes filament-flow {
+  to {
+    stroke-dashoffset: -28;
   }
 }
 
-.moon-flood {
+.orbit-o {
+  position: absolute;
+  z-index: 2;
+  max-width: none;
+  user-select: none;
+}
+
+.orbit-app {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--icon);
+  height: var(--icon);
+  transform-origin: 50% 50%;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+/* The app icon: brand square, the real mark centred, a subtle inner highlight. */
+.orbit-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22%;
+  background: var(--brand);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: box-shadow 240ms var(--ease-soft);
+}
+
+.orbit-icon img {
+  width: 56%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.orbit-app.is-hover .orbit-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+.orbit-app:focus-visible .orbit-icon {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.orbit-label {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.orbit-arrow {
+  position: absolute;
+  left: calc(100% + 0.3em);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-soft);
+}
+
+.orbit-app.is-hover .orbit-arrow {
+  opacity: 1;
+}
+
+.orbit-flood {
   position: fixed;
   inset: 0;
   z-index: 1000;
   opacity: 0;
   pointer-events: none;
-  transition-property: opacity;
-  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
-}
-
-.moon-flood.is-on {
-  opacity: 1;
 }
 
 /* The Chapter IV logo flying into the header (above the header bar). */
@@ -356,17 +509,6 @@
   color: var(--ink);
 }
 
-.flow-group {
-  margin-top: 16vh;
-}
-
-.flow-intro {
-  max-width: 40ch;
-  margin: -1.5rem 0 2.5rem;
-  font-size: 1.125rem;
-  color: var(--muted);
-}
-
 .rows {
   list-style: none;
   border-top: 1px solid var(--line);
@@ -375,8 +517,8 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 9rem minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 2rem;
+  grid-template-columns: 3.25rem minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0 2rem;
   align-items: baseline;
   padding: 1.6rem 0;
   border-bottom: 1px solid var(--line);
@@ -401,21 +543,11 @@
 }
 
 .row-index {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.55);
   transition: color 140ms var(--ease-soft);
-}
-
-.row-dash {
-  width: 2.25rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
 }
 
 .row:hover .row-index {
@@ -442,10 +574,6 @@
   font-size: 1rem;
   line-height: 1.55;
   color: var(--muted);
-}
-
-.rows--simple .row {
-  grid-template-columns: 9rem minmax(0, 1fr);
 }
 
 /* Reveal once on entering (staggered 60ms by useRevealOnEnter). */
@@ -538,53 +666,6 @@
   color: var(--ink);
 }
 
-/* HUD */
-.readout {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-  max-width: none;
-}
-
-.hud {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.hud-item {
-  position: absolute;
-}
-
-.hud-plate {
-  bottom: calc(1.5rem + env(safe-area-inset-bottom));
-  left: var(--pad-x);
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-}
-
-.hud-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.hud-count {
-  bottom: calc(1.5rem + env(safe-area-inset-bottom));
-  right: var(--pad-x);
-}
-
-.hud-count-num {
-  color: rgba(255, 255, 255, 0.85);
-  font-variant-numeric: tabular-nums;
-}
-
 .fps-readout {
   position: fixed;
   top: calc(var(--header-h) + 1.25rem);
@@ -601,22 +682,13 @@
 }
 
 @media (max-width: 767.98px) {
-  /* Logo and copy centred as one block: no empty space below the paragraph. */
-  .purpose {
-    justify-content: center;
-    padding-top: var(--header-h);
-    padding-bottom: 3.5rem;
+  .row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.6rem 0.75rem;
   }
 
-  .principles,
-  .products-chapter {
-    top: calc(var(--header-h) + 6vh);
-  }
-
-  .row,
-  .rows--simple .row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
+  .row-desc {
+    grid-column: 2;
   }
 
   .purpose-logo {

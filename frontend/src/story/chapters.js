@@ -1,5 +1,5 @@
 /**
- * The story, as a list of chapters. Each chapter has a plate (HUD label), a
+ * The story, as a list of chapters. Each chapter has a plate (internal name), a
  * scroll length in track units (1 = 1lvh) and a build(tl, ctx) that adds its
  * tweens to the one scrubbed master timeline, covering [at, at + len].
  * Pinned chapters have a fixed length; flow chapters (VII, VIII: ordinary
@@ -22,24 +22,26 @@ const S = worldState;
 
 const ft = (tl, target, from, to, at) => tl.fromTo(target, from, { ...to, immediateRender: false }, at);
 
-/** Line-by-line reveal out of the clip mask. (y: 0 in both: GSAP reads the CSS translateY(110%) as px.) */
+/*
+ * Text only ever moves vertically, and never through `transform`: tweens
+ * drive CSS variables read by the individual `translate` property (Story.css),
+ * so every text element keeps transform: none and sits perfectly level at
+ * every scroll position. --ly = % of the line's height, --ty = px.
+ */
+
+/** Line-by-line reveal out of the clip mask: translateY plus opacity only. */
 const reveal = (tl, targets, at, duration, stagger = 0) =>
-  tl.fromTo(
-    targets,
-    { yPercent: 110, y: 0, skewY: 2 },
-    { yPercent: 0, y: 0, skewY: 0, ease: 'power3.out', duration, stagger, immediateRender: false },
-    at
-  );
+  ft(tl, targets, { '--ly': 110, opacity: 0 }, { '--ly': 0, opacity: 1, ease: 'power3.out', duration, stagger }, at);
 
 /** The previous era's copy steps out as the next era begins. */
 const exitEra = (tl, q, n, at, duration) =>
-  ft(tl, q(`.era-${n}`), { opacity: 0.35, y: 0 }, { opacity: 0, y: -24, ease: 'none', duration }, at);
+  ft(tl, q(`.era-${n}`), { opacity: 0.35, '--ty': 0 }, { opacity: 0, '--ty': -24, ease: 'none', duration }, at);
 
 /** Fade copy in (or out) with a small rise. */
 const fadeIn = (tl, targets, at, duration) =>
-  ft(tl, targets, { opacity: 0, y: 14 }, { opacity: 1, y: 0, ease: 'power2.out', duration }, at);
+  ft(tl, targets, { opacity: 0, '--ty': 14 }, { opacity: 1, '--ty': 0, ease: 'power2.out', duration }, at);
 const fadeOut = (tl, targets, at, duration) =>
-  ft(tl, targets, { opacity: 1, y: 0 }, { opacity: 0, y: -20, ease: 'power1.in', duration }, at);
+  ft(tl, targets, { opacity: 1, '--ty': 0 }, { opacity: 0, '--ty': -20, ease: 'power1.in', duration }, at);
 
 const CHAPTER = 160;
 
@@ -52,7 +54,7 @@ export const chapters = [
     build(tl, { at, len, q }) {
       const p = (f) => at + len * f;
       // The hero copy drifts up and fades; the camera starts to ease back.
-      tl.fromTo(q('.opening-copy'), { opacity: 1, y: 0 }, { opacity: 0, y: -48, ease: 'none', duration: len * 0.6 }, p(0.1));
+      tl.fromTo(q('.opening-copy'), { opacity: 1, '--ty': 0 }, { opacity: 0, '--ty': -48, ease: 'none', duration: len * 0.6 }, p(0.1));
       ft(tl, S, { camDolly: 1 }, { camDolly: 1.04, ease: 'none', duration: len }, p(0));
     },
   },
@@ -280,7 +282,7 @@ export const chapters = [
     },
   },
   {
-    // PRODUCTS: the O, and each product as a moon.
+    // PRODUCTS: the Orcapus O with each product on its own orbit.
     id: 'products',
     anchor: 'products',
     plate: 'PL. VI · PRODUCTS',
@@ -291,21 +293,29 @@ export const chapters = [
       tl.set(S, { plate: index }, p(0));
       fadeOut(tl, q('.principles'), p(0), d(0.06));
 
-      // 0–20%: the field gathers into a small O; each product's mark gathers
-      // in its brand colour and settles into orbit.
-      tl.set(S, { from: 'converge', to: 'orbit', mix: 0, lag: 0.5 }, p(0));
-      ft(tl, S, { mix: 0, dim: 0.5 }, { mix: 1, dim: 0.95, ease: 'power1.inOut', duration: d(0.2) }, p(0));
+      // The particle world dims to a faint starfield; the product system is a
+      // crisp DOM/SVG layer above it (ProductOrbit.jsx), driven by prod*.
+      tl.set(S, { from: 'converge', to: 'dust', mix: 0, lag: 0.5 }, p(0));
+      ft(tl, S, { mix: 0, dim: 0.5 }, { mix: 1, dim: 0.32, ease: 'power1.inOut', duration: d(0.16) }, p(0));
+      ft(tl, S, { camDolly: 1.02 }, { camDolly: 0.95, ease: 'none', duration: d(1) }, p(0));
       fadeIn(tl, q('.products-label'), p(0.05), d(0.06));
 
-      // 20–85%: the orbit runs on the clock; the moons are live links.
-      ft(tl, S, { moonPresence: 0 }, { moonPresence: 1, ease: 'none', duration: d(0.02) }, p(0.19));
-      ft(tl, S, { camDolly: 1.02 }, { camDolly: 0.95, ease: 'none', duration: d(0.65) }, p(0.2));
-      ft(tl, S, { moonPresence: 1 }, { moonPresence: 0, ease: 'none', duration: d(0.02) }, p(0.84));
+      // Entry: the rings draw on, then the O fades in, then the icon arrives
+      // along its ring, then the filament connects.
+      ft(tl, S, { prodRings: 0 }, { prodRings: 1, ease: 'none', duration: d(0.14) }, p(0.02));
+      ft(tl, S, { prodO: 0 }, { prodO: 1, ease: 'power1.out', duration: d(0.07) }, p(0.12));
+      ft(tl, S, { prodArrive: 0 }, { prodArrive: 1, ease: 'power2.out', duration: d(0.1) }, p(0.18));
+      ft(tl, S, { prodConnect: 0 }, { prodConnect: 1, ease: 'power1.inOut', duration: d(0.07) }, p(0.27));
 
-      // 85–100%: the O and the moons fade back into a dim field.
-      tl.set(S, { from: 'orbit', to: 'dust', mix: 0, lag: 0.5 }, p(0.85));
-      ft(tl, S, { mix: 0, dim: 0.95 }, { mix: 1, dim: 0.55, ease: 'power1.inOut', duration: d(0.15) }, p(0.85));
-      fadeOut(tl, q('.products-label'), p(0.85), d(0.08));
+      // 34–82%: the system holds; the icons orbit on the clock and are live links.
+
+      // Exit, the same steps in reverse order.
+      ft(tl, S, { prodConnect: 1 }, { prodConnect: 0, ease: 'power1.inOut', duration: d(0.04) }, p(0.82));
+      ft(tl, S, { prodArrive: 1 }, { prodArrive: 0, ease: 'power2.in', duration: d(0.06) }, p(0.85));
+      ft(tl, S, { prodO: 1 }, { prodO: 0, ease: 'power1.in', duration: d(0.05) }, p(0.9));
+      ft(tl, S, { prodRings: 1 }, { prodRings: 0, ease: 'none', duration: d(0.07) }, p(0.92));
+      fadeOut(tl, q('.products-label'), p(0.88), d(0.08));
+      ft(tl, S, { dim: 0.32 }, { dim: 0.55, ease: 'none', duration: d(0.1) }, p(0.9));
     },
   },
   {

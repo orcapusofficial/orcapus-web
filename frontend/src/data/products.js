@@ -5,9 +5,10 @@
  * Each product uses its own brand colour and its real logo assets
  * (under public/products/<id>/), never redrawn geometry.
  *
- * Chapter VI flies each product's mark (logo.mark, sampled from the real
- * image) as a moon around the Orcapus O, in its brand colour, with the readout
- * "PRODUCT 0n · NAME · <readout>"; clicking it opens `url`.
+ * Chapter VI shows each product as an app icon (brandColor square, the real
+ * logo.mark centred) orbiting the Orcapus O on its own ring, in list order
+ * (up to 3), joined to the O by a filament. Clicking it floods the screen
+ * with transitionColor, then opens `url` in the same tab.
  *
  * logo.layout values are measured from the product's lockup reference and
  * expressed as multiples of the mark's height, so the lockup scales cleanly.
@@ -19,7 +20,7 @@ export const products = [
     name: 'SynkOver',
     url: 'https://synkover.com',
     brandColor: '#7800FF',
-    readout: 'Android',
+    transitionColor: '#7800FF', // the full-screen flood on click
     logo: {
       mark: { src: '/products/synkover/s-mark.png', width: 792, height: 720 },
       text: { src: '/products/synkover/ynkover.png', width: 887, height: 184 },

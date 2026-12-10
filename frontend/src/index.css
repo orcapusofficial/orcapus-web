@@ -45,7 +45,8 @@
   --max-width: 1200px;
   --radius: 12px;
   --header-h: 72px;
-  --pad-x: max(2rem, env(safe-area-inset-left));
+  /* One side margin for every chapter, section and the header. */
+  --pad-x: max(clamp(24px, 6vw, 96px), env(safe-area-inset-left));
 }
 
 *,
@@ -155,7 +156,7 @@ button {
 .container {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--spacing-md);
+  padding: 0 var(--pad-x);
 }
 
 .section {
@@ -226,8 +227,14 @@ textarea:focus {
 }
 
 textarea {
-  resize: vertical;
-  min-height: 150px;
+  resize: none;
+  height: 160px;
+}
+
+@media (max-width: 767.98px) {
+  textarea {
+    height: 140px;
+  }
 }
 
 /* Film grain: a small SVG noise tile over everything, ~4% opacity. */
@@ -258,11 +265,4 @@ body::after {
     --spacing-md: 1.5rem;
   }
 
-  .container {
-    padding: 0 var(--spacing-sm);
-  }
-
-  :root {
-    --pad-x: max(1rem, env(safe-area-inset-left));
-  }
 }

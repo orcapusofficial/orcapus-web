@@ -18,19 +18,18 @@ export function playOpeningIntro(root) {
 
   tl.fromTo(worldState, { gather: 0 }, { gather: 1, duration: 2.4, ease: gatherEase }, 0);
 
-  tl.fromTo(q('[data-load="logo"]'), { opacity: 0, y: 7, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.58, ease: easeSoft }, 0.06);
+  tl.fromTo(q('[data-load="logo"]'), { opacity: 0, y: 7, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.58, ease: easeSoft, clearProps: 'transform' }, 0.06);
   q('[data-load="nav"]').forEach((el, i) => {
-    tl.fromTo(el, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.48, ease: easeSoft }, 0.13 + i * 0.045);
+    tl.fromTo(el, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.48, ease: easeSoft, clearProps: 'transform' }, 0.13 + i * 0.045);
   });
-  tl.fromTo(q('[data-load="contact"]'), { opacity: 0, y: 8, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.52, ease: easeSoft }, 0.22);
+  tl.fromTo(q('[data-load="contact"]'), { opacity: 0, y: 8, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.52, ease: easeSoft, clearProps: 'transform' }, 0.22);
 
   const lines = q('.opening-title .ln-inner');
   lines.forEach((el, i) => {
-    tl.fromTo(el, { yPercent: 110, y: 0, skewY: 2 }, { yPercent: 0, y: 0, skewY: 0, duration: 0.9, ease: easeOut }, 0.8 + i * 0.15);
+    tl.fromTo(el, { '--ly': 110, opacity: 0 }, { '--ly': 0, opacity: 1, duration: 0.9, ease: easeOut }, 0.8 + i * 0.15);
   });
-  tl.fromTo(q('.opening-sub'), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.62, ease: easeSoft }, 1.35);
-  tl.fromTo(q('.opening-actions'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.56, ease: easeSoft }, 1.55);
-  tl.fromTo(q('.hud-item'), { opacity: 0 }, { opacity: 1, duration: 0.8, ease: easeSoft, stagger: 0.08 }, 2.15);
+  tl.fromTo(q('.opening-sub'), { opacity: 0, '--ty': 10 }, { opacity: 1, '--ty': 0, duration: 0.62, ease: easeSoft }, 1.35);
+  tl.fromTo(q('.opening-actions'), { opacity: 0, '--ty': 8 }, { opacity: 1, '--ty': 0, duration: 0.56, ease: easeSoft }, 1.55);
 
   const done = () => document.documentElement.classList.remove('motion-pending');
   tl.call(done);

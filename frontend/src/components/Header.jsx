@@ -15,7 +15,7 @@ const links = [
   { href: '#about', label: 'About' }, // Chapter IV
   { href: '#products', label: 'Products' }, // Chapter VI
   { href: '#engineering', label: 'Engineering', flow: true }, // Chapter VII
-  { href: '#philosophy', label: 'Philosophy' }, // Chapter V
+  { href: '#philosophy', label: 'Principles' }, // Chapter V
 ];
 const CONTACT = { href: '#contact', flow: true }; // Chapter VIII
 

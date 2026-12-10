@@ -26,8 +26,7 @@ import { LOGO } from '../world/logoSpec';
 import { getLenis, startSmoothScroll } from './scroll';
 import { playOpeningIntro } from './openingIntro';
 import Lines from './Lines';
-import Hud from './Hud';
-import ProductMoons from './ProductMoons';
+import ProductOrbit from './ProductOrbit';
 import EngineeringChapter from './EngineeringChapter';
 import ContactChapter from './ContactChapter';
 import './Story.css';
@@ -291,14 +290,13 @@ const Story = () => {
         </section>
       </div>
 
-      <ProductMoons />
+      <ProductOrbit />
 
       <div className="story-flow">
         <EngineeringChapter />
         <ContactChapter />
       </div>
 
-      <Hud plates={chapters.map((c) => c.plate)} />
 
       {createPortal(
         <div ref={flightRef} className="logo-flight" style={LOGO_ASPECT} aria-hidden="true">

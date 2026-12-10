@@ -1,23 +1,22 @@
 /**
- * Chapter VII · What We Engineer (and What We're Building). A content section
- * that scrolls normally over the dim data-stream world. Rows are readouts:
- * index ── TITLE (Geist Mono) with the description in General Sans.
- * Copy is word for word from the earlier Engineering / Building sections.
+ * Chapter VII · What We Engineer. A content section that scrolls normally
+ * over the dim data-stream world. Rows are readouts: index, then TITLE
+ * (Geist Mono), with the description in General Sans.
+ * Copy is word for word from the earlier Engineering section.
  */
 import React, { useRef } from 'react';
-import { engineering, building } from '../content/engineering';
+import { engineering } from '../content/engineering';
 import { useRevealOnEnter } from './useRevealOnEnter';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
-const Row = ({ i, title, description, as: Title = 'h3' }) => (
+const Row = ({ i, title, description }) => (
   <li className="row" data-reveal-row>
     <span className="row-index" aria-hidden="true">
       {pad2(i + 1)}
-      <span className="row-dash" />
     </span>
-    <Title className="row-title">{title}</Title>
-    {description ? <p className="row-desc">{description}</p> : null}
+    <h3 className="row-title">{title}</h3>
+    <p className="row-desc">{description}</p>
   </li>
 );
 
@@ -36,20 +35,6 @@ const EngineeringChapter = () => {
             <Row key={c.title} i={i} title={c.title} description={c.description} />
           ))}
         </ol>
-
-        <div className="flow-group">
-          <h2 className="flow-title" data-reveal-block>
-            {building.title}
-          </h2>
-          <p className="flow-intro" data-reveal-block>
-            {building.intro}
-          </p>
-          <ol className="rows rows--simple">
-            {building.projects.map((title, i) => (
-              <Row key={title} i={i} title={title} as="span" />
-            ))}
-          </ol>
-        </div>
       </div>
     </section>
   );

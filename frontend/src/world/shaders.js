@@ -25,9 +25,7 @@
  *                   (style.w = ring phase; scale.x = outer radius)
  *   kind 8 converge streams toward one point (style.w 0 = the point,
  *                   1 = a stream particle starting at alt)
- *   kind 9 orbit    the O (w 0), a dim field in world units (w 1), product
- *                   moons (w 2 + i) placed at uMoon[i]; uMoonFx[i] = hover,
- *                   sweep, burst, depth fade
+ *   kind 11 grid    the Clarity lattice: exact points, no resting drift
  *   kind 10 streams horizontal data streams (position.x = phase, style.w = speed)
  *
  * style.x is white → green (0..1), or 2 + i for product i's brand colour.
@@ -79,9 +77,6 @@ uniform float uHold;
 uniform float uGravity;
 uniform vec3 uDot;
 uniform float uDim;
-uniform vec4 uMoon[4];
-uniform vec4 uMoonFx[4];
-uniform vec3 uMoonColor[4];
 
 varying float vAlpha;
 varying vec3 vColor;
@@ -206,35 +201,9 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
     return;
   }
 
-  if (k == 9) {
-    // Orbit: the O, the dim field, and the product moons.
-    if (st.w < 0.5) {
-      outP = p * scale + offset;
-      return;
-    }
-    if (st.w < 1.5) {
-      outP = p;
-      return;
-    }
-    int i = int(st.w - 2.0 + 0.5);
-    vec4 m = uMoon[i];
-    vec4 f = uMoonFx[i];
-    float hover = f.x;
-    vec3 q = p * m.w * (1.0 + 0.4 * hover);
-    // A light sweep across the mark while hovered (echoing the launch shine).
-    float sw = p.x * 0.8 + p.y * 0.35;
-    float band = 1.0 - smoothstep(0.0, 0.12, abs(sw - (f.y * 2.4 - 1.2)));
-    alpha *= (1.0 + band * 2.2 * hover) * f.w;
-    vec3 w = m.xyz + q + vec3(0.0, 0.0, hover * 0.6);
-    if (f.z > 0.0) {
-      // Click: burst outward and toward the camera, flooding the screen.
-      float hh = fract(aRand * 37.3);
-      vec3 dir = normalize(vec3(p.xy * 1.5 + (vec2(hh, fract(aRand * 11.9)) - 0.5) * 0.9, 0.0) + vec3(1e-4));
-      float b = f.z;
-      w += dir * b * b * 2.5 + (cameraPosition - w) * (0.9 * smoothstep(0.0, 1.0, b) * (0.75 + 0.2 * hh));
-      alpha *= 1.0 + b * 1.5;
-    }
-    outP = w;
+  if (k == 11) {
+    // Clarity grid: exact lattice points (no drift is added for this kind).
+    outP = p * scale + offset;
     return;
   }
 
@@ -286,8 +255,8 @@ void main() {
   placeSide(uToKind, aTo, aToAlt, aStyleTo, uToFx, uToScale, uToOffset, b, alphaB, greenB);
   vec3 p = mix(a, b, e);
   float alpha = mix(alphaA, alphaB, e);
-  vec3 colA = aStyleFrom.x > 1.5 ? uMoonColor[int(aStyleFrom.x - 2.0 + 0.5)] : mix(WHITE, GREEN, greenA);
-  vec3 colB = aStyleTo.x > 1.5 ? uMoonColor[int(aStyleTo.x - 2.0 + 0.5)] : mix(WHITE, GREEN, greenB);
+  vec3 colA = mix(WHITE, GREEN, greenA);
+  vec3 colB = mix(WHITE, GREEN, greenB);
   vec3 col = mix(colA, colB, e);
   float size = mix(aStyleFrom.z, aStyleTo.z, e);
 
@@ -303,7 +272,10 @@ void main() {
   vec3 q = p * 1.6 + aRand * 6.2831;
   vec3 flow = vec3(sin(q.y + uTime * 0.55), sin(q.z + uTime * 0.47), sin(q.x + uTime * 0.61));
   float inFlight = sin(3.14159 * e);
-  p += flow * (0.008 + uNoise * 0.022 + inFlight * 0.28);
+  // The Clarity grid is exact: no resting drift (stacked node particles
+  // would smear into streaks), only the in-flight drift while it forms.
+  float precise = (uFromKind > 10.5 ? 1.0 - e : 0.0) + (uToKind > 10.5 ? e : 0.0);
+  p += flow * ((0.008 + uNoise * 0.022) * (1.0 - precise) + inFlight * 0.28);
   vec3 jitter = vec3(sin(uTime * 23.0 + aRand * 91.0), sin(uTime * 19.0 + aRand * 57.0), sin(uTime * 29.0 + aRand * 13.0));
   p += jitter * uNoise * 0.006;
 

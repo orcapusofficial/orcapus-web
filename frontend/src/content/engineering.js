@@ -1,6 +1,5 @@
 /**
- * Chapter VII copy: word for word from components/Engineering.jsx and
- * components/Building.jsx.
+ * Chapter VII copy: word for word from the earlier Engineering section.
  */
 export const engineering = {
   title: 'What We Engineer',
@@ -25,17 +24,5 @@ export const engineering = {
       title: 'Real-Time Communication & Sync Engines',
       description: 'Building the infrastructure and tools that empower developers to work more efficiently.',
     },
-  ],
-};
-
-export const building = {
-  title: "What We're Building",
-  intro: 'Current initiatives and explorations in thoughtful technology:',
-  projects: [
-    'Adaptive Intelligence Systems',
-    'Scalable Digital Infrastructure',
-    'Thoughtful Automation',
-    'Secure-by-Design Architecture',
-    'Real-time collaboration systems',
   ],
 };

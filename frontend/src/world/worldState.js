@@ -56,9 +56,14 @@ export const worldState = {
   // Whole-world brightness (dimmer in Chapter V, so the words lead).
   dim: 1,
 
-  // Chapter VI · product moons are formed and clickable above 0.5.
-  moonPresence: 0,
+  // Chapter VI · the product system (a crisp DOM/SVG layer, ProductOrbit.jsx):
+  // orbit rings drawn on, the O faded in, products arrived along their ring,
+  // filaments connected. Each 0 → 1.
+  prodRings: 0,
+  prodO: 0,
+  prodArrive: 0,
+  prodConnect: 0,
 
-  // HUD
+  // Current chapter index (internal; nothing on screen shows it).
   plate: 0,
 };

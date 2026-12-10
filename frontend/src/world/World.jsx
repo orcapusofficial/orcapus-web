@@ -12,8 +12,6 @@
  * Screen-anchored placement (mapped through the current camera onto z = 0):
  *   Chapter I    the ".com" scene fits the space below the Chapter I copy
  *   Chapter IV   the Earth and particle logo sit on the logo <img>'s box
- *   Chapter VI   each product moon reports its on-screen position (moons.js)
- *                so a real link can follow it
  *
  * Renders from gsap.ticker, so Lenis, ScrollTrigger and the world share one
  * requestAnimationFrame loop. Skips rendering while the tab is hidden.
@@ -25,7 +23,6 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  Color,
   Euler,
   LineSegments,
   Matrix3,
@@ -42,11 +39,8 @@ import { gsap } from '../motion/gsap';
 import { vertexShader, fragmentShader, edgeVertexShader, edgeFragmentShader } from './shaders';
 import { worldState } from './worldState';
 import { emitFrame } from './frameBus';
-import { moon, emitMoons, BURST_MS } from './moons';
 import { mulberry32 } from './rng';
 import { loadLogoSamples } from './logoSamples';
-import { sampleImage } from './imageSamples';
-import { products } from '../data/products';
 import {
   buildDust,
   buildEarth,
@@ -59,13 +53,11 @@ import {
   buildGrid,
   buildRings,
   buildConverge,
-  buildOrbit,
   buildStreams,
   sampleText,
   BRAIN,
   DOTCOM,
   GRID,
-  ORBIT,
   QUANTUM,
 } from './shapes';
 
@@ -89,10 +81,9 @@ const KIND = {
   sphere: 0,
   oring: 5,
   logo: 5,
-  grid: 0,
+  grid: 11,
   rings: 7,
   converge: 8,
-  orbit: 9,
   streams: 10,
 };
 
@@ -120,10 +111,6 @@ function layout(w, h) {
       // right of centre, below the copy.
       center: new Vector3(Math.min(visW * 0.2, 1.4), -0.5, 0),
       centerScale: 0.9,
-      orbit: new Vector3(0.2, -0.2, 0),
-      oRadius: 0.42,
-      moonR: 1.35,
-      moonSize: 0.34,
       endEarthScale: 0.42,
     };
   }
@@ -137,10 +124,6 @@ function layout(w, h) {
     earth: new Vector3(0, visH * 0.17, 0),
     center: new Vector3(0, -visH * 0.17, 0),
     centerScale: 0.75,
-    orbit: new Vector3(0, -visH * 0.08, 0),
-    oRadius: 0.4,
-    moonR: 0.88, // + the mark's half-size at 1.4x hover stays inside the half-width (1.28)
-    moonSize: 0.32,
     endEarthScale: 0.5,
   };
 }
@@ -201,7 +184,6 @@ const World = () => {
     };
     let dotcomGiant = 0;
     let logoInfo = null;
-    let orbitInfo = null;
 
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(shapes.earth.position, 3)); // draw count only
@@ -223,7 +205,6 @@ const World = () => {
     };
 
     const ringTilts = QUANTUM.rings.map((r) => new Matrix4().makeRotationFromEuler(new Euler(...r.tilt, 'YXZ')));
-    const moonColors = Array.from({ length: ORBIT.maxMoons }, (_, i) => new Color(products[i]?.brandColor || '#ffffff'));
     const uniforms = {
       uMix: { value: 0 },
       uStagger: { value: worldState.lag },
@@ -249,9 +230,6 @@ const World = () => {
       uGravity: { value: worldState.gravity },
       uDot: { value: new Vector3() },
       uDim: { value: 1 },
-      uMoon: { value: Array.from({ length: ORBIT.maxMoons }, () => new Vector4()) },
-      uMoonFx: { value: Array.from({ length: ORBIT.maxMoons }, () => new Vector4(0, 0, 0, 1)) },
-      uMoonColor: { value: moonColors.map((c) => new Vector3(c.r, c.g, c.b)) },
     };
 
     const material = new ShaderMaterial({
@@ -410,13 +388,6 @@ const World = () => {
       logoInfo = samples;
       bound = { from: null, to: null };
       observeAnchors();
-
-      const marks = await Promise.all(products.slice(0, ORBIT.maxMoons).map((p) => sampleImage(p.logo.mark.src)));
-      if (disposed) return;
-      const ob = buildOrbit(count, mulberry32(14), dust, samples, marks);
-      addShape('orbit', ob);
-      orbitInfo = ob;
-      bound = { from: null, to: null };
     })().catch((err) => console.warn('Particle shapes could not be built.', err));
 
     // Screen px → world point on the z = 0 plane, through the current camera.
@@ -481,8 +452,6 @@ const World = () => {
           return out.setScalar(Math.hypot(view.halfW, view.halfH) * 1.6);
         case 'converge':
           return out.setScalar(lay.portrait ? 0.8 : 1);
-        case 'orbit':
-          return out.setScalar(lay.oRadius);
         case 'streams':
           return out.set(view.halfW * 1.08, view.halfH / 2.6, 1);
         case 'earthEnd':
@@ -513,8 +482,6 @@ const World = () => {
         case 'grid':
         case 'streams':
           return out.set(camera.position.x, camera.position.y, 0);
-        case 'orbit':
-          return out.copy(lay.orbit);
         case 'earthEnd':
           return out.set(0, camera.position.y - view.halfH, 0); // half an Earth rising from the bottom edge
         default:
@@ -546,43 +513,9 @@ const World = () => {
           const born = graph.bornBy(s.grow);
           return born + (holdCount - born) * Math.min(1, Math.pow(s.dissolve, 0.8));
         }
-        case 'orbit':
-          return orbitInfo ? orbitInfo.joined : count;
         default:
           return count;
       }
-    };
-
-    // Product moons: orbits on the clock, hover eases in, clicks burst.
-    const moonAngle = products.map((_, i) => i * 2.1 + 0.6);
-    const moonHover = products.map(() => 0);
-    const mv = new Vector3();
-    const mv2 = new Vector3();
-    const updateMoons = (dt, t, now) => {
-      const n = orbitInfo ? orbitInfo.moons : 0;
-      for (let i = 0; i < n; i++) {
-        const m = moon(i);
-        moonHover[i] += ((m.hover ? 1 : 0) - moonHover[i]) * Math.min(1, dt * 7);
-        moonAngle[i] += dt * (0.32 / (1 + i * 0.45)) * (1 - moonHover[i]);
-        const R = lay.moonR * (1 + i * 0.32);
-        const a = moonAngle[i];
-        const lx = Math.cos(a) * R;
-        const ly = Math.sin(a) * R * (0.22 + i * 0.06) + Math.cos(a) * R * 0.08;
-        const lz = Math.sin(a) * R * 0.85;
-        mv.set(lay.orbit.x + lx, lay.orbit.y + ly, lay.orbit.z + lz);
-        const front = 0.5 + 0.5 * (lz / (R * 0.85));
-        const burst = m.burstAt ? Math.min(1, (now - m.burstAt) / BURST_MS) : 0;
-        uniforms.uMoon.value[i].set(mv.x, mv.y, mv.z, lay.moonSize);
-        uniforms.uMoonFx.value[i].set(moonHover[i], (t * 0.7) % 1, burst, 0.55 + 0.45 * front);
-        // On-screen position for the link and readout.
-        mv2.copy(mv).project(camera);
-        m.x = (mv2.x * 0.5 + 0.5) * window.innerWidth;
-        m.y = (1 - (mv2.y * 0.5 + 0.5)) * window.innerHeight;
-        mv2.set(mv.x + lay.moonSize * 0.6 * (1 + 0.4 * moonHover[i]), mv.y, mv.z + moonHover[i] * 0.6).project(camera);
-        m.r = Math.abs((mv2.x * 0.5 + 0.5) * window.innerWidth - m.x);
-        m.front = front;
-      }
-      emitMoons();
     };
 
     // FPS readout (?fps).
@@ -639,7 +572,6 @@ const World = () => {
         ringAngles[i] += dt * r.speed * s.ringSpeed;
         uniforms[`uRing${i}`].value.setFromMatrix4(m4.makeRotationY(ringAngles[i]).premultiply(ringTilts[i]));
       });
-      updateMoons(dt, t, now);
 
       uniforms.uMix.value = mix;
       uniforms.uStagger.value = s.lag;

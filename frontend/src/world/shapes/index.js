@@ -23,6 +23,5 @@ export { buildQuantum, QUANTUM } from './quantum';
 export { buildSphere } from './sphere';
 export { buildLogo } from './logo';
 export { buildGrid, buildRings, buildConverge, GRID } from './principles';
-export { buildOrbit, ORBIT } from './orbit';
 export { buildStreams } from './streams';
 export { sampleText } from './text';
