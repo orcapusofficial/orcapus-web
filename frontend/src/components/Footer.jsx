@@ -9,6 +9,7 @@ import './Footer.css';
 const Footer = () => {
   return (
     <footer className="footer">
+      {/* TODO: privacy / terms links once those pages exist */}
       <div className="container">
         <div className="footer-content">
           <div className="footer-section">

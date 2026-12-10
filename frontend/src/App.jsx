@@ -4,8 +4,10 @@
  */
 
 import React from 'react';
+import Header from './components/Header';
 import Hero from './components/Hero';
 import About from './components/About';
+import Products from './components/Products';
 import Engineering from './components/Engineering';
 import Building from './components/Building';
 import Philosophy from './components/Philosophy';
@@ -14,15 +16,19 @@ import Footer from './components/Footer';
 
 function App() {
   return (
-    <div className="App">
-      <Hero />
-      <About />
-      <Engineering />
-      <Building />
-      <Philosophy />
-      <Contact />
+    <>
+      <Header />
+      <main>
+        <Hero />
+        <About />
+        <Products />
+        <Engineering />
+        <Building />
+        <Philosophy />
+        <Contact />
+      </main>
       <Footer />
-    </div>
+    </>
   );
 }
 

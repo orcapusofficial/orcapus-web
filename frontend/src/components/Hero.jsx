@@ -1,31 +1,41 @@
 /**
  * Hero Component
- * Main landing section with logo, slogan, and CTA
+ * One viewport: globe (right of centre), headline stack (bottom-left),
+ * compact product card (bottom-right).
  */
 
 import React from 'react';
+import ProductCard from './ProductCard';
+import { products } from '../data/products';
 import './Hero.css';
 
 const Hero = () => {
-  const scrollToContent = () => {
-    const aboutSection = document.querySelector('.about');
-    aboutSection?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const featured = products[0];
 
   return (
-    <section className="hero">
-      <div className="hero-content">
-        <div className="hero-logo">
-          <img src="/logo.png" alt="Orcapus Logo" className="logo-image" />
+    <section id="top" className="hero">
+      {/* TODO Phase 4: <Globe /> renders here */}
+      <div className="hero-globe" aria-hidden="true" />
+
+      <div className="hero-inner">
+        <div className="hero-copy">
+          <h1 className="hero-title">
+            <span className="line"><span className="line-inner">Engineering</span></span>{' '}
+            <span className="line"><span className="line-inner">Every Era</span></span>
+          </h1>
+          <p className="hero-description">
+            Building products through thoughtful technology, designed for humanity.
+          </p>
+          <div className="hero-actions">
+            <a href="#products" className="button-primary hero-cta">
+              Explore Our Work
+            </a>
+          </div>
         </div>
-        <p className="hero-slogan">Engineering Every Era</p>
-        <p className="hero-description">
-          Building products through thoughtful technology, designed for humanity.
-        </p>
-        
-        <button className="button-primary hero-cta" onClick={scrollToContent}>
-          Explore Our Work
-        </button>
+
+        {featured && (
+          <ProductCard product={featured} size="compact" className="hero-card" />
+        )}
       </div>
     </section>
   );

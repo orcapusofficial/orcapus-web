@@ -23,17 +23,16 @@ const Building = () => {
           <p className="building-intro">
             Current initiatives and explorations in thoughtful technology:
           </p>
-          <ul className="building-list">
+          <ol className="numbered-list">
             {projects.map((project, index) => (
-              <li 
-                key={index} 
-                className="building-item"
-              >
-                <span className="building-marker">→</span>
-                {project}
+              <li key={index} className="numbered-item building-item">
+                <span className="numbered-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="numbered-title">{project}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </div>
     </section>

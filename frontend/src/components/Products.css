@@ -1,0 +1,10 @@
+/**
+ * Products Section Styles
+ */
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--spacing-md);
+  list-style: none;
+}

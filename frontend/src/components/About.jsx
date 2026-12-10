@@ -1,6 +1,6 @@
 /**
  * About Component
- * Company philosophy and mission statement
+ * End of the Earth-to-O sequence: the wordmark, then the existing About copy.
  */
 
 import React from 'react';
@@ -8,8 +8,11 @@ import './About.css';
 
 const About = () => {
   return (
-    <section className="about section">
+    <section id="about" className="about section">
       <div className="container">
+        {/* TODO Phase 3/5: <Wordmark /> forms here at the end of the scroll sequence */}
+        <div className="about-wordmark" aria-hidden="true" />
+
         <h2 className="section-title">About Orcapus</h2>
         <div className="about-content">
           <p className="about-text">

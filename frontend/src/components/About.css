@@ -2,8 +2,22 @@
  * About Section Styles
  */
 
+.about {
+  text-align: center;
+}
+
+/* Wordmark slot: the sequence ends with the full wordmark centred here. */
+.about-wordmark {
+  height: clamp(96px, 16vw, 200px);
+  margin-bottom: var(--spacing-lg);
+}
+
+.about .section-title {
+  margin-bottom: var(--spacing-md);
+}
+
 .about-content {
-  max-width: 800px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -15,4 +29,10 @@
 
 .about-text:last-child {
   margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+  .about-text {
+    font-size: 1.0625rem;
+  }
 }

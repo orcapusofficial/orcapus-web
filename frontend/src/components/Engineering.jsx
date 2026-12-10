@@ -31,20 +31,20 @@ const Engineering = () => {
   ];
 
   return (
-    <section className="engineering section">
+    <section id="engineering" className="engineering section">
       <div className="container">
         <h2 className="section-title">What We Engineer</h2>
-        <div className="engineering-grid">
+        <ol className="numbered-list">
           {capabilities.map((capability, index) => (
-            <div 
-              key={index} 
-              className="engineering-card"
-            >
-              <h3 className="engineering-card-title">{capability.title}</h3>
-              <p className="engineering-card-description">{capability.description}</p>
-            </div>
+            <li key={index} className="numbered-item engineering-item">
+              <span className="numbered-index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <h3 className="numbered-title">{capability.title}</h3>
+              <p className="numbered-description">{capability.description}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

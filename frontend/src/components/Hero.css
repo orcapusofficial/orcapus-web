@@ -1,36 +1,102 @@
 /**
  * Hero Section Styles
- * Phase 1: effects removed. Layout is rebuilt in Phase 2.
  */
 
 .hero {
-  min-height: 100svh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: var(--spacing-md);
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
   background: var(--bg);
 }
 
-.hero-logo {
-  margin-bottom: var(--spacing-md);
+/* Globe slot: right of centre, the dominant visual. */
+.hero-globe {
+  position: absolute;
+  top: 50%;
+  left: 62%;
+  width: min(76svh, 54vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid var(--line); /* placeholder outline until the globe lands */
 }
 
-.logo-image {
-  width: min(60vh, 80vw);
-  height: auto;
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: calc(var(--header-h) + var(--spacing-md)) var(--spacing-md) max(var(--spacing-lg), env(safe-area-inset-bottom));
 }
 
-.hero-slogan {
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  margin: 0 auto var(--spacing-sm);
+.hero-copy {
+  max-width: 560px;
+}
+
+.hero-title {
+  margin-bottom: 1.25rem;
+}
+
+.hero-title .line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders inside the clip */
+  padding-bottom: 0.06em;
+}
+
+.hero-title .line-inner {
+  display: block;
 }
 
 .hero-description {
-  max-width: 500px;
-  margin: 0 auto var(--spacing-md);
+  max-width: 34ch;
+  font-size: 1.125rem;
+  margin-bottom: var(--spacing-md);
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.hero-card {
+  flex: none;
+}
+
+@media (max-width: 767.98px) {
+  .hero {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .hero-globe {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: min(46svh, 84vw);
+    margin: calc(var(--header-h) + 4svh) auto 0;
+    transform: none;
+  }
+
+  .hero-inner {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    padding-top: var(--spacing-md);
+    padding-left: max(var(--spacing-sm), env(safe-area-inset-left));
+    padding-right: max(var(--spacing-sm), env(safe-area-inset-right));
+    padding-bottom: max(var(--spacing-md), env(safe-area-inset-bottom));
+  }
+
+  .hero-card.product-card--compact {
+    width: 100%;
+    height: 96px;
+  }
 }

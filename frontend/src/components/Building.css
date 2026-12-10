@@ -1,29 +1,19 @@
 /**
  * Building Section Styles
- * Phase 1: effects removed. Becomes a numbered list in Phase 2.
+ * List styles come from Engineering.css (.numbered-*).
  */
-
-.building-content {
-  max-width: 700px;
-}
 
 .building-intro {
   margin-bottom: var(--spacing-md);
-}
-
-.building-list {
-  list-style: none;
+  font-size: 1.1875rem;
 }
 
 .building-item {
-  display: flex;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-sm) 0;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 1.125rem;
+  grid-template-columns: 4rem minmax(0, 1fr);
 }
 
-.building-marker {
-  color: var(--muted);
+@media (max-width: 767.98px) {
+  .building-item {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
 }
