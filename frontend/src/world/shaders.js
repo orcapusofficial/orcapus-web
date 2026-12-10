@@ -8,7 +8,16 @@
  * not to sides, so switching pairs at a chapter boundary is seamless and
  * scrubbing backwards is exact.
  *
- *   kind 1 earth    spin + tilt (style.w = 1), rim light on the left limb
+ *   kind 1 earth    spin + tilt (style.w = 1), rim light on the left limb.
+ *                   Product impacts (Our Products) deform the sphere particles
+ *                   before the spin: per slot i, uImpDir = the site (unit,
+ *                   Earth's own frame), uImpA = (crater, shock, glow, bloom),
+ *                   uImpB = (badge reveal, hover): the badge's background is
+ *                   the globe's own particles turning the product's colour.
+ *                   The crater pushes particles outward into a raised rim and
+ *                   dips the centre; the shockwave lifts and flashes a ring
+ *                   running across the surface; glow and bloom tint particles
+ *                   near the site in uImpColor (the product's colour).
  *   kind 2 boom     ".com" letters, copies and the chart line. fx.x burst
  *                   (shatter + gravity; the remnant stays as the dot),
  *                   fx.y chart spike, fx.z crash, fx.w chart fade
@@ -25,12 +34,12 @@
  *                   (style.w = ring phase; scale.x = outer radius)
  *   kind 8 converge streams toward one point (style.w 0 = the point,
  *                   1 = a stream particle starting at alt)
- *   kind 11 grid    the Clarity lattice: exact points, no resting drift
  *   kind 10 streams horizontal data streams (position.x = phase, style.w = speed)
+ *   kind 11 grid    the Clarity lattice: exact points, no resting drift
  *
- * style.x is white → green (0..1), or 2 + i for product i's brand colour.
+ * style.x is white → green (0..1).
  * Then divergence-free flow drift (ABC flow) × uNoise, size attenuation, and
- * uDim (the whole world dims so the words lead in Chapter V).
+ * uDim (the whole world dims so the words lead in Principles).
  * Fragment: soft round dot in the particle's colour.
  */
 
@@ -77,9 +86,24 @@ uniform float uHold;
 uniform float uGravity;
 uniform vec3 uDot;
 uniform float uDim;
+uniform vec3 uImpDir[4];
+uniform vec2 uImpB[4]; // badge: (reveal, hover)
+uniform vec3 uImpColor[4];
+uniform vec4 uImpA[4];
+uniform float uDive;     // 0..1: the camera's dive into a crater
+uniform float uMinDepth; // point sizes stop growing nearer than this (the dive)
 
 varying float vAlpha;
 varying vec3 vColor;
+
+// Impact tint for this particle (set while placing an Earth side).
+vec3 gTint;
+float gTintAmt;
+float gBoost;
+float gDimK;  // crater floor: dimmer
+float gNear;  // near an impact: no green (see main)
+float gLit;   // rim, streak, shock and bloom light: a brightness floor
+float gBadge; // behind the product's mark: the surface turns its colour
 
 const vec3 WHITE = vec3(1.0);
 const vec3 GREEN = vec3(0.035, 0.698, 0.392);
@@ -96,6 +120,96 @@ vec3 ringRot(float tag, vec3 p) {
   return uRing2 * p;
 }
 
+// x², safe for negative x (pow(x, 2.0) is undefined there: NaN on some GPUs).
+float sq(float x) { return x * x; }
+
+// A product impact on the unit sphere (Earth's own frame), for each slot:
+// a clean circular crater (raised Gaussian rim lit in the product's colour,
+// brightest on the rim line; a sunken, dimmer floor), 10 thin streaks
+// radiating from the rim and fading with distance, the shockwave and bloom.
+vec3 impactDeform(vec3 p) {
+  vec3 n = p;
+  float r = 1.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 A = uImpA[i];
+    if (A.x + A.y + A.z + A.w <= 0.0) continue;
+    vec3 D = uImpDir[i];
+    float c = clamp(dot(n, D), -1.0, 1.0);
+    float ang = acos(c);
+    const float R0 = 0.17; // crater radius (radians)
+    float tint = 0.0;
+    float boost = 0.0;
+    vec3 tg = n - D * c;
+    float tl = length(tg);
+    if (tl > 1e-5) tg /= tl;
+    vec2 B = uImpB[i];
+    if (A.x > 0.0 && ang < R0 * 1.6 && tl > 1e-5) {
+      // Gently gather the floor toward the rim, so the rim reads as a line
+      // (not while the badge shows: the floor stays evenly filled behind it).
+      float u0 = ang / R0;
+      float na = ang + A.x * (1.0 - B.x) * 0.22 * R0 * (1.0 - smoothstep(0.0, 1.0, u0)) * smoothstep(0.0, 0.3, u0);
+      n = D * cos(na) + tg * sin(na);
+      ang = na;
+    }
+    float u = ang / R0;
+    float rimLine = 1.6 * exp(-sq((u - 1.0) / 0.09));
+    float floorK = A.x * (1.0 - B.x) * (1.0 - smoothstep(0.75, 0.97, u));
+    // Raised rim (Gaussian), sunken floor.
+    r += A.x * (0.04 * exp(-sq((u - 1.0) / 0.2)) - 0.045 * (1.0 - smoothstep(0.6, 0.95, u)));
+    gDimK = min(gDimK, 1.0 - 0.5 * floorK);
+    // Streaks: 10 sectors around the site, each with one thin ray of its own
+    // length, starting at the rim and fading out across the surface.
+    vec3 b1 = normalize(cross(D, abs(D.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 b2 = cross(D, b1);
+    float sx = atan(dot(tg, b2), dot(tg, b1)) / 6.2831853 * 10.0 + 0.5;
+    float j = floor(sx);
+    float h = fract(sin((j + float(i) * 17.0) * 12.9898) * 43758.5453);
+    float ray = exp(-sq((fract(sx) - 0.5 - (h - 0.5) * 0.45) / 0.11));
+    float reach = R0 * (2.0 + 1.6 * h);
+    float along = clamp((ang - R0 * 1.12) / (reach - R0 * 1.12), 0.0, 1.0);
+    float streak = A.x * ray * smoothstep(R0 * 1.08, R0 * 1.25, ang) * (1.0 - along) * (1.0 - 0.5 * along);
+    // Light: brightest on the rim line, faint on the floor, the streaks.
+    float lit = max(A.z, A.x * 0.4);
+    float g = lit * (rimLine + 0.18 * floorK) + streak * (0.75 + 0.3 * A.z);
+    if (A.y > 0.0 && A.y < 1.0) {
+      // Shockwave: a ring running outward across the surface lifts and flashes.
+      float band = exp(-sq((ang - A.y * 1.3) / 0.07)) * (1.0 - A.y);
+      r += band * 0.035;
+      tint = max(tint, band * 1.3);
+      boost += band * 2.0;
+      gLit = max(gLit, band);
+      gNear = max(gNear, 1.0 - smoothstep(A.y * 1.3 + 0.12, A.y * 1.3 + 0.3, ang));
+    }
+    // The badge (reveal): the globe's own particles around the site turn the
+    // product's colour, fully near the centre (behind the mark), fading back
+    // to the Earth's colours by just past the rim. The only glow: those near
+    // the centre slightly brighter, pulsing slowly (hover: brighter, and the
+    // area breathes a little).
+    if (B.x > 0.0) {
+      float breath = 1.0 + B.y * 0.06 * sin(uTime * 2.6);
+      // Full colour over the whole floor, right up to the rim (no dark band),
+      // fading back to the Earth's colours just outside it.
+      float badge = B.x * (1.0 - smoothstep(R0 * 1.02 * breath, R0 * 1.6 * breath, ang));
+      float centre = 1.0 - smoothstep(0.0, R0 * 0.9 * breath, ang);
+      float pulse = 0.5 + 0.5 * sin(uTime * 1.75);
+      tint = max(tint, badge);
+      gBadge = max(gBadge, badge);
+      boost += B.x * centre * (0.35 + 0.35 * pulse + 0.8 * B.y);
+    }
+    float b = A.w * exp(-sq(ang / 0.26));
+    tint = max(tint, max(min(g, 1.0), b));
+    gLit = max(gLit, min(1.0, max(g, b)));
+    boost += g * 1.8 + b * 4.0;
+    // No green in and right around the crater (purple over green would add
+    // up to blue); the land beyond keeps the Earth's normal colours.
+    gNear = max(gNear, max(max(A.x, A.z), A.w) * (1.0 - smoothstep(R0 * 1.6, R0 * 2.2, ang)));
+    if (tint > gTintAmt) gTint = uImpColor[i];
+    gTintAmt = max(gTintAmt, tint);
+    gBoost = max(gBoost, boost);
+  }
+  return n * r;
+}
+
 void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 offset,
                out vec3 outP, out float alpha, out float green) {
   alpha = st.y;
@@ -105,7 +219,7 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
 
   if (k == 1) {
     // Earth
-    if (st.w > 0.5) p = uSpin * p;
+    if (st.w > 0.5) p = uSpin * impactDeform(p);
     outP = p * scale + offset;
     return;
   }
@@ -208,7 +322,7 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
   }
 
   if (k == 10) {
-    // Data streams: each lane flows slowly sideways and wraps.
+    // Data streams (What We Engineer): each lane flows slowly sideways and wraps.
     float x = fract(p.x + uTime * st.w);
     alpha *= smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.94, 1.0, x));
     outP = vec3((x * 2.0 - 1.0) * scale.x, p.y * scale.y, p.z) + offset;
@@ -246,6 +360,13 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
 
 void main() {
   // Per-particle timing: each particle starts a little later than the last.
+  gTint = WHITE;
+  gTintAmt = 0.0;
+  gBoost = 0.0;
+  gDimK = 1.0;
+  gNear = 0.0;
+  gLit = 0.0;
+  gBadge = 0.0;
   float t = clamp((uMix - aRand * uStagger) / (1.0 - uStagger), 0.0, 1.0);
   float e = easeInOutCubic(t);
 
@@ -255,6 +376,12 @@ void main() {
   placeSide(uToKind, aTo, aToAlt, aStyleTo, uToFx, uToScale, uToOffset, b, alphaB, greenB);
   vec3 p = mix(a, b, e);
   float alpha = mix(alphaA, alphaB, e);
+  // Green fades out on and right around a crater, and on any particle lit
+  // in the product's colour, so purple and green never meet (additively they
+  // would turn blue). The land around keeps its normal colours.
+  float greenKeep = (1.0 - gNear) * (1.0 - clamp(gTintAmt * 2.0, 0.0, 1.0));
+  greenA *= greenKeep;
+  greenB *= greenKeep;
   vec3 colA = mix(WHITE, GREEN, greenA);
   vec3 colB = mix(WHITE, GREEN, greenB);
   vec3 col = mix(colA, colB, e);
@@ -265,8 +392,27 @@ void main() {
   float earthB = (uToKind > 0.5 && uToKind < 1.5) ? aStyleTo.w : 0.0;
   float earthW = earthA * (1.0 - e) + earthB * e;
   vec3 ls = uSpin * (earthB > 0.5 ? aTo : aFrom);
-  float rim = smoothstep(0.55, 0.97, -ls.x) * smoothstep(-0.45, 0.2, ls.z) * earthW;
-  float facing = mix(1.0, mix(0.16, 1.0, smoothstep(-0.55, 0.45, ls.z)), earthW);
+  // The rim light assumes the camera in front; during the dive it fades out
+  // and the back hemisphere is judged from the real camera (seen side-on
+  // from close up, the lit limb would stack into a bright fan).
+  float rim = smoothstep(0.55, 0.97, -ls.x) * smoothstep(-0.45, 0.2, ls.z) * earthW * (1.0 - uDive);
+  float towardCam = mix(ls.z, dot(ls, normalize(cameraPosition - p)) * 1.6 - 0.1, uDive);
+  float facing = mix(1.0, mix(0.16, 1.0, smoothstep(-0.55, 0.45, towardCam)), earthW);
+  float imp = clamp(gTintAmt, 0.0, 1.0) * earthW;
+  col = mix(col, gTint, imp);
+  alpha *= (1.0 + gBoost * earthW) * mix(1.0, gDimK, earthW);
+  // During the dive the coastline must read around the crater: land
+  // brighter, ocean dimmer (style.y = brightness; land >= 0.26).
+  float landK = smoothstep(0.17, 0.25, mix(aStyleFrom.y, aStyleTo.y, e));
+  float diveW = uDive * earthW * (1.0 - gBadge);
+  alpha *= mix(1.0, mix(0.4, 2.6, landK), diveW);
+  size *= mix(1.0, mix(0.85, 1.2, landK), diveW);
+  // Behind the mark, land and ocean particles alike carry the colour evenly.
+  alpha = mix(alpha, max(alpha, 1.35), gBadge * earthW);
+  size *= 1.0 + 0.35 * gBadge * earthW; // the floor reads as evenly as the rim
+  alpha = max(alpha, gLit * earthW);
+  size = mix(size, max(size, 0.85), step(0.01, gLit * earthW)) * (1.0 + imp * 0.6 + gLit * earthW);
+  col = mix(col, WHITE, gLit * earthW * 0.22); // the lit rim's hot line
 
   // Flow drift (ABC flow, divergence-free) + overheating jitter.
   vec3 q = p * 1.6 + aRand * 6.2831;
@@ -281,10 +427,10 @@ void main() {
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, uSize * size * uPixelRatio * (4.0 / -mv.z) * (1.0 + rim * 0.35));
+  gl_PointSize = max(1.0, uSize * size * uPixelRatio * (4.0 / max(-mv.z, uMinDepth)) * (1.0 + rim * 0.35));
 
   vAlpha = max(0.0, alpha) * facing * (1.0 + rim * 1.4) * uDim;
-  vColor = mix(col, GREEN, clamp(rim * 0.9, 0.0, 1.0));
+  vColor = mix(col, GREEN, clamp(rim * 0.9, 0.0, 1.0) * (1.0 - imp) * (1.0 - gNear));
 }
 `;
 
@@ -384,5 +530,94 @@ void main() {
   float a = vAlpha * (0.08 + pulse * 0.5 + vFlash * 0.7);
   vec3 col = mix(vec3(1.0), vec3(0.035, 0.698, 0.392), clamp(pulse * 0.85 + vFlash, 0.0, 1.0));
   gl_FragColor = vec4(col, a);
+}
+`;
+
+/**
+ * The asteroid (Our Products): one small Points object reused for every
+ * product. aRole 0 = head (a tight cluster with a bright core), 1 = trail
+ * (tapering behind the head and fading), 2 = spark (part of the head until
+ * contact, then arcs out across the surface and falls back). uFly 0 → 1 runs
+ * the head from uStart to uEnd (the impact site); uSpark 0 → 1 runs the
+ * sparks after contact, while the head and trail fade. All in world space;
+ * uN is the surface normal at the site, uT1 / uT2 its tangents.
+ */
+export const asteroidVertexShader = /* glsl */ `
+attribute vec4 aSeed;
+attribute float aRole;
+
+uniform vec3 uStart;
+uniform vec3 uEnd;
+uniform vec3 uN;
+uniform vec3 uT1;
+uniform vec3 uT2;
+uniform float uFly;
+uniform float uSpark;
+uniform float uHeadR;
+uniform float uEarthR;
+uniform float uSize;
+uniform float uPixelRatio;
+uniform vec3 uColor;
+uniform float uDim;
+
+varying float vAlpha;
+varying vec3 vColor;
+
+void main() {
+  vec3 dir = normalize(aSeed.xyz + vec3(1e-4));
+  float after = smoothstep(0.0, 0.12, uSpark); // head and trail fade after contact
+  vec3 head = mix(uStart, uEnd, uFly);
+  vec3 p;
+  float alpha;
+  float size;
+  vec3 col;
+
+  if (aRole > 1.5 && uSpark > 0.0) {
+    // Spark: out along the surface, up and back down onto it.
+    float k = clamp(uSpark * (0.75 + 0.5 * aSeed.w), 0.0, 1.0);
+    float a = aSeed.x * 12.566;
+    vec3 t = uT1 * cos(a) + uT2 * sin(a);
+    float dist = uEarthR * (0.14 + 0.24 * fract(aSeed.y * 7.3 + 0.5));
+    float h = uEarthR * (0.05 + 0.09 * fract(aSeed.z * 5.1 + 0.5));
+    float dk = dist * k;
+    p = uEnd + t * dk + uN * (h * 4.0 * k * (1.0 - k) - dk * dk / (2.0 * uEarthR));
+    alpha = 1.0 - smoothstep(0.7, 1.0, k);
+    size = 1.1;
+    col = mix(uColor, vec3(1.0), 0.35);
+  } else if (aRole > 0.5 && aRole < 1.5) {
+    // Trail: further back along the path, wider and fainter with distance.
+    float u = aSeed.w;
+    float f = uFly - u * 0.34;
+    p = mix(uStart, uEnd, max(f, 0.0)) + dir * uHeadR * (0.5 + u * 4.0) * fract(aSeed.x * 3.7 + 0.5);
+    alpha = pow(1.0 - u, 1.4) * step(0.0, f) * (1.0 - after);
+    size = 1.5 - u * 0.7;
+    col = mix(uColor, vec3(1.0), 0.25 * (1.0 - u));
+  } else {
+    // Head: a tight cluster, brightest (and whitest) at its core.
+    float r = pow(aSeed.w, 1.5);
+    p = head + dir * uHeadR * r;
+    alpha = (1.0 - after) * (1.4 - r * 0.6);
+    size = 2.4 - r * 0.9;
+    col = mix(uColor, vec3(1.0), 0.65 * (1.0 - r));
+  }
+  alpha *= step(0.0001, uFly);
+
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = max(1.0, uSize * size * uPixelRatio * (4.0 / -mv.z));
+  vAlpha = alpha * uDim;
+  vColor = col;
+}
+`;
+
+export const asteroidFragmentShader = /* glsl */ `
+varying float vAlpha;
+varying vec3 vColor;
+
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  float a = pow(1.0 - d * 2.0, 1.6);
+  gl_FragColor = vec4(vColor, a * vAlpha);
 }
 `;
