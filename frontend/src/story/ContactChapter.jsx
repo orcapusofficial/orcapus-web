@@ -1,7 +1,7 @@
 /**
  * Contact, then the footer line. The contact section is the
- * existing components/Contact.jsx, unchanged (its submit logic POSTs JSON
- * { name, email, message } to /api/contact); only its styling is new here.
+ * existing components/Contact.jsx (submitted to Netlify Forms, form name
+ * "contact"); only its styling is new here.
  * The footer is full width and always visible (no reveal: at the page end it
  * sits below any reveal trigger line); its line sits in a centred container, one line
  * on desktop, stacked centred lines on phones.
