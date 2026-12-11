@@ -4,7 +4,16 @@
  *
  * ScrollTrigger does not refresh itself on resize: Story.jsx rebuilds the
  * timeline on resize and restores the story's progress, so rotating a phone
- * or changing the window height never jumps the story.
+ * or changing the window height never jumps the story. The mobile address
+ * bar never rebuilds it either: track units are lvh, which the bar does not
+ * change, and ignoreMobileResize keeps ScrollTrigger from reacting to it.
+ *
+ * Touch: Lenis smooths only the wheel (syncTouch stays off), so phones keep
+ * their native momentum scrolling. ScrollTrigger.normalizeScroll is not used:
+ * it would take over touch scrolling in JS, fighting Lenis for the scroll
+ * position and replacing iOS's own momentum. Instead, Story.jsx hides each
+ * chapter's fixed text whenever the real scroll position is outside that
+ * chapter, so the timeline's scrub lag never leaves text behind after a fling.
  */
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
