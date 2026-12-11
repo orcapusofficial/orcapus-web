@@ -1,3 +1,0 @@
-"""
-Orcapus Backend Application Package
-"""

@@ -135,6 +135,7 @@ const Story = () => {
   // The master timeline.
   useLayoutEffect(() => {
     const root = rootRef.current;
+    let gateCleanup = null;
     const ctx = gsap.context(() => {
       const q = (sel) => root.querySelectorAll(sel);
       const unitPx = trackRef.current.offsetHeight / FIRST_RUN;
@@ -183,6 +184,58 @@ const Story = () => {
       const st = tl.scrollTrigger;
       stRef.current = st;
       st.refresh();
+
+      // Touch screens scroll natively, so the flow sections (What We Engineer,
+      // Contact) follow the finger at once while the scrubbed timeline trails
+      // the scroll by its 0.4s smoothing: after a fast fling a chapter's fixed
+      // text could still be fading over them. So on touch screens each stage
+      // layer is force-hidden (visibility) whenever the real scroll position,
+      // not the trailing timeline, is outside the window its own tweens span
+      // (from its first tween's start to its last tween's end; the Opening
+      // from 0). At rest the timeline equals the scroll, and outside that
+      // window the layer is already fully faded, so nothing changes there.
+      // Desktop (Lenis-smoothed wheel scrolling) is left exactly as it was.
+      if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+        const tweens = tl.getChildren(false, true, false);
+        const gates = [...root.querySelectorAll('.story-stage > section')].map((el) => {
+          let a = Infinity;
+          let b = -Infinity;
+          tweens.forEach((tw) => {
+            if (!tw.targets().some((t) => t instanceof Element && el.contains(t))) return;
+            a = Math.min(a, tw.startTime());
+            b = Math.max(b, tw.endTime());
+          });
+          if (el.classList.contains('opening')) a = 0;
+          return { el, a, b, on: null };
+        }).filter((g) => g.b > g.a);
+        const pxPerUnit = (st.end - st.start) / total;
+        const apply = () => {
+          const t = (st.scroll() - st.start) / pxPerUnit;
+          gates.forEach((g) => {
+            const on = t >= g.a - 0.5 && t <= g.b + 0.5;
+            if (on === g.on) return;
+            g.on = on;
+            g.el.style.visibility = on ? '' : 'hidden';
+          });
+        };
+        // Every frame, and on each window's own enter / leave (onToggle covers
+        // onEnter, onLeave, onEnterBack and onLeaveBack).
+        gsap.ticker.add(apply);
+        gates.forEach((g) => {
+          ScrollTrigger.create({
+            start: st.start + g.a * pxPerUnit,
+            end: st.start + g.b * pxPerUnit,
+            onToggle: apply,
+          });
+        });
+        apply();
+        gateCleanup = () => {
+          gsap.ticker.remove(apply);
+          gates.forEach((g) => {
+            g.el.style.visibility = '';
+          });
+        };
+      }
       const kept = savedRef.current;
       savedRef.current = null;
       const saved = kept ? (starts[kept.index] + kept.frac * lengths[kept.index]) / total : null;
@@ -197,6 +250,7 @@ const Story = () => {
     }, rootRef);
 
     return () => {
+      gateCleanup?.();
       ctx.revert();
     };
   }, [layoutKey]);
