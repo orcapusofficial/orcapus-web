@@ -1,11 +1,12 @@
 /**
  * Story Styles: track, fixed stage, chapter copy, product impact, flow
- * chapters (What We Engineer, Contact) and footer.
+ * chapters (Contact) and footer.
  */
 
 .world {
   position: fixed;
   inset: 0;
+  height: var(--cover, auto); /* touch: covers the page with or without the address bar */
   z-index: 0;
 }
 
@@ -20,12 +21,12 @@
   z-index: 1;
 }
 
-/* Track units are lvh (vh as a fallback): the mobile address bar never changes them. */
+/* Track units: --vu on touch screens (motion/viewport.js: a height the address
+   bar can't change), vh elsewhere. */
 .story-track {
   position: relative;
   pointer-events: none;
-  height: calc(var(--track) * 1vh);
-  height: calc(var(--track) * 1lvh);
+  height: calc(var(--track) * var(--vu, 1vh));
 }
 
 .story-anchor {
@@ -33,14 +34,14 @@
   left: 0;
   width: 1px;
   height: 1px;
-  top: calc(var(--at) * 1vh);
-  top: calc(var(--at) * 1lvh);
+  top: calc(var(--at) * var(--vu, 1vh));
 }
 
 /* Copy sits in a fixed stage over the world; the master timeline moves it. */
 .story-stage {
   position: fixed;
   inset: 0;
+  height: calc(var(--vu, 1%) * 100);
   z-index: 2;
   pointer-events: none;
 }
@@ -147,7 +148,7 @@
    centred when there is room, never pushed under the header when not). */
 .era {
   position: absolute;
-  top: calc(var(--header-h) + 9vh);
+  top: calc(var(--header-h) + calc(var(--vu, 1vh) * 9));
   left: var(--pad-x);
   right: var(--pad-x);
 }
@@ -206,7 +207,7 @@
 
 .purpose-logo {
   position: relative;
-  width: min(68vw, 860px, 150vh);
+  width: min(68vw, 860px, calc(var(--vu, 1vh) * 150));
   overflow: hidden;
   flex: none;
 }
@@ -223,7 +224,7 @@
 .purpose-copy {
   /* The Earth (up to 1.2 crescent radii) reaches ~0.016 box widths below the
      logo box, so this keeps the copy clear of it at every step. */
-  margin-top: max(6vh, calc(min(68vw, 860px, 150vh) * 0.06));
+  margin-top: max(calc(var(--vu, 1vh) * 6), calc(min(68vw, 860px, calc(var(--vu, 1vh) * 150)) * 0.06));
   width: min(100%, 760px);
   text-align: center;
 }
@@ -318,11 +319,10 @@
 }
 
 /* Our Products */
-/* Our Products: the heading in What We Engineer's style and position (same
-   side margin, same max-width column), above the globe and the crater. */
+/* The heading (side margin and max-width column as every section), above the globe and the crater. */
 .products-chapter {
   position: absolute;
-  top: calc(var(--header-h) + 5vh);
+  top: calc(var(--header-h) + calc(var(--vu, 1vh) * 5));
   left: 0;
   right: 0;
   padding: 0 var(--pad-x);
@@ -455,14 +455,10 @@
   height: auto;
 }
 
-/* Flow chapters (What We Engineer, Contact): ordinary sections over the dim world. */
+/* Flow chapters (Contact): ordinary sections over the dim world. */
 .story-flow {
   position: relative;
   z-index: 2;
-}
-
-.chapter-flow {
-  padding: clamp(64px, 10vh, 120px) var(--pad-x);
 }
 
 .flow-inner {
@@ -480,73 +476,6 @@
   color: var(--ink);
 }
 
-.rows {
-  list-style: none;
-  border-top: 1px solid var(--line);
-}
-
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 0 2rem;
-  align-items: baseline;
-  padding: 1.6rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-/* A green hairline grows across the row on hover. */
-.row::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 300ms var(--ease-out);
-}
-
-.row:hover::after {
-  transform: scaleX(1);
-}
-
-.row-index {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.55);
-  transition: color 140ms var(--ease-soft);
-}
-
-.row:hover .row-index {
-  color: var(--accent);
-}
-
-.row-title {
-  font-family: var(--font-mono);
-  font-size: clamp(13px, 1.05vw, 15px);
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  color: var(--ink);
-  transition: transform 300ms var(--ease-out);
-}
-
-.row:hover .row-title {
-  transform: translateX(8px);
-}
-
-.row-desc {
-  max-width: 48ch;
-  font-size: 1rem;
-  line-height: 1.55;
-  color: var(--muted);
-}
-
 /* Reveal once on entering (staggered 60ms by useRevealOnEnter). */
 .pre-reveal {
   opacity: 0;
@@ -561,7 +490,7 @@
 
 /* Contact: the existing form, restyled. */
 .contact-chapter .contact {
-  padding: clamp(64px, 10vh, 120px) 0;
+  padding: clamp(64px, calc(var(--vu, 1vh) * 10), 120px) 0;
 }
 
 .contact-chapter .form-group label {
@@ -649,21 +578,12 @@
 }
 
 @media (max-width: 767.98px) {
-  .row {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    gap: 0.6rem 0.75rem;
-  }
-
-  .row-desc {
-    grid-column: 2;
-  }
-
   .purpose-logo {
     width: 86vw;
   }
 
   .purpose-copy {
-    margin-top: max(5vh, calc(86vw * 0.06));
+    margin-top: max(calc(var(--vu, 1vh) * 5), calc(86vw * 0.06));
   }
 
   .opening {
@@ -671,6 +591,6 @@
   }
 
   .era {
-    top: calc(var(--header-h) + 6vh);
+    top: calc(var(--header-h) + calc(var(--vu, 1vh) * 6));
   }
 }

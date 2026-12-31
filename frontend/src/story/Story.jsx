@@ -3,15 +3,15 @@
  * The scroll film. The document is a sequence (chapters.js `segments`):
  * each run of pinned chapters is a spacer giving their scroll distance (plus
  * one viewport, with an anchor at each chapter start), and their copy lives
- * in a fixed stage over the particle world; the flow chapters (What We
- * Engineer, Contact and the footer) are ordinary sections that scroll over
- * the world between them. One scrubbed master timeline, built from
+ * in a fixed stage over the particle world; the flow chapters (Contact and
+ * the footer) are ordinary sections that scroll over the world. One scrubbed master timeline, built from
  * src/story/chapters.js, drives the world, the camera and the copy across
  * all of it: a flow chapter's length is its section's height, plus one
  * viewport when a pinned chapter follows (it scrolls fully off first).
  *
- * Timeline units are track units (1 = 1lvh, so the mobile address bar never
- * changes them). On resize (rotation, window height, width) and once the web
+ * Timeline units are track units (1 = 1% of the viewport's height; on touch
+ * screens a height frozen by motion/viewport.js, so the address bar never
+ * changes them, re-measures the page or moves the reader). On resize (rotation, window height, width) and once the web
  * fonts are ready, the story's progress (0–1) is kept, the timeline and its
  * trigger are rebuilt, and the scroll is restored to the same progress.
  * Lenis and the opening intro run once.
@@ -19,6 +19,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isTouch } from '../motion/viewport';
 import { gsap, ScrollTrigger } from '../motion/gsap';
 import { chapters, segments, flowLength } from './chapters';
 import { eras } from '../content/eras';
@@ -29,7 +30,6 @@ import { getLenis, startSmoothScroll } from './scroll';
 import { playOpeningIntro } from './openingIntro';
 import Lines from './Lines';
 import ProductImpact from './ProductImpact';
-import EngineeringChapter from './EngineeringChapter';
 import ContactChapter from './ContactChapter';
 import './Story.css';
 
@@ -41,9 +41,9 @@ const LOGO_IMG_STYLE = {
 };
 const LOGO_ASPECT = { aspectRatio: `${LOGO.cropW} / ${LOGO.cropH}` };
 
-// The first spacer's size in track units: it measures the lvh unit in px.
+// The first spacer's size in track units: it measures the unit in px.
 const FIRST_RUN = segments[0].units;
-const FLOW = { engineering: EngineeringChapter, contact: ContactChapter };
+const FLOW = { contact: ContactChapter };
 
 /** Groups the paragraph's word masks into visual lines (by vertical position). */
 function paragraphLines(root) {
@@ -116,7 +116,7 @@ const Story = () => {
     };
     const onResize = () => {
       const next = `${window.innerWidth}|${unit().toFixed(2)}`;
-      if (next === sig) return; // e.g. the mobile address bar: lvh units don't change
+      if (next === sig) return; // e.g. the mobile address bar: the units don't change
       save();
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -161,7 +161,10 @@ const Story = () => {
           trigger: root,
           start: 'top top',
           end: () => `+=${total * unitPx}`,
-          scrub: 0.4,
+          // Touch: locked to the finger (native momentum is already smooth), so
+          // the world, the badge, the fixed copy and the flow sections all move
+          // on one clock. Wheel: a 0.4s trail.
+          scrub: isTouch ? true : 0.4,
           onUpdate: (self) => {
             // Scrolling before the opening finishes completes it.
             const intro = introRef.current;
@@ -185,17 +188,13 @@ const Story = () => {
       stRef.current = st;
       st.refresh();
 
-      // Touch screens scroll natively, so the flow sections (What We Engineer,
-      // Contact) follow the finger at once while the scrubbed timeline trails
-      // the scroll by its 0.4s smoothing: after a fast fling a chapter's fixed
-      // text could still be fading over them. So on touch screens each stage
-      // layer is force-hidden (visibility) whenever the real scroll position,
-      // not the trailing timeline, is outside the window its own tweens span
+      // On touch screens each stage layer is also force-hidden (visibility)
+      // whenever the scroll position is outside the window its own tweens span
       // (from its first tween's start to its last tween's end; the Opening
       // from 0). At rest the timeline equals the scroll, and outside that
       // window the layer is already fully faded, so nothing changes there.
       // Desktop (Lenis-smoothed wheel scrolling) is left exactly as it was.
-      if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      if (isTouch) {
         const tweens = tl.getChildren(false, true, false);
         const gates = [...root.querySelectorAll('.story-stage > section')].map((el) => {
           let a = Infinity;
@@ -367,7 +366,6 @@ const Story = () => {
       </div>
 
       <ProductImpact />
-
 
       {createPortal(
         <div ref={flightRef} className="logo-flight" style={LOGO_ASPECT} aria-hidden="true">

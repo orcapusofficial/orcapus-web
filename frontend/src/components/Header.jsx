@@ -9,12 +9,10 @@ import { scrollToTarget } from '../story/scroll';
 import './Header.css';
 
 // Each link lands at its chapter's start. Pinned chapters start at an anchor
-// in the scroll track; Engineering and Contact are normal sections, so they
-// land below the header.
+// in the scroll track; Contact is a normal section, so it lands below the header.
 const links = [
   { href: '#about', label: 'About' }, // IV · Why We Exist
   { href: '#products', label: 'Products' }, // Our Products
-  { href: '#engineering', label: 'Engineering', flow: true }, // What We Engineer
   { href: '#philosophy', label: 'Principles' }, // Principles
 ];
 const CONTACT = { href: '#contact', flow: true }; // Contact

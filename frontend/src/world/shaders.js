@@ -34,7 +34,6 @@
  *                   (style.w = ring phase; scale.x = outer radius)
  *   kind 8 converge streams toward one point (style.w 0 = the point,
  *                   1 = a stream particle starting at alt)
- *   kind 10 streams horizontal data streams (position.x = phase, style.w = speed)
  *   kind 11 grid    the Clarity lattice: exact points, no resting drift
  *
  * style.x is white → green (0..1).
@@ -318,14 +317,6 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
   if (k == 11) {
     // Clarity grid: exact lattice points (no drift is added for this kind).
     outP = p * scale + offset;
-    return;
-  }
-
-  if (k == 10) {
-    // Data streams (What We Engineer): each lane flows slowly sideways and wraps.
-    float x = fract(p.x + uTime * st.w);
-    alpha *= smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.94, 1.0, x));
-    outP = vec3((x * 2.0 - 1.0) * scale.x, p.y * scale.y, p.z) + offset;
     return;
   }
 

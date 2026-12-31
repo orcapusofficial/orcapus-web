@@ -44,6 +44,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from 'three';
+import { storyHeight } from '../motion/viewport';
 import { gsap } from '../motion/gsap';
 import {
   vertexShader,
@@ -71,7 +72,6 @@ import {
   buildGrid,
   buildRings,
   buildConverge,
-  buildStreams,
   sampleText,
   BRAIN,
   DOTCOM,
@@ -119,7 +119,6 @@ const KIND = {
   grid: 11,
   rings: 7,
   converge: 8,
-  streams: 10,
 };
 
 // Chapter I scene bounds in its local units (".com", copies, chart incl. spike).
@@ -179,7 +178,11 @@ const World = () => {
     // scrollbar, which window.innerWidth includes). Every projection to px
     // uses it, so the DOM badges sit exactly on what the canvas shows.
     let viewW = host.clientWidth || window.innerWidth;
-    let viewH = host.clientHeight || window.innerHeight;
+    // On touch screens the story is laid out in a height the address bar can't
+    // change (motion/viewport.js); the canvas is taller (bufH) and shows more
+    // of the same view below it, so there is never a gap when the bar hides.
+    let bufH = host.clientHeight || window.innerHeight;
+    let viewH = storyHeight() ?? bufH;
     // One budget for everything: the asteroid is its own small Points, so the
     // main Points gets the rest.
     const budget = particleBudget();
@@ -248,7 +251,6 @@ const World = () => {
       grid: buildGrid(count, mulberry32(8)),
       rings: buildRings(count, mulberry32(9)),
       converge: buildConverge(count, mulberry32(10)),
-      streams: buildStreams(count, mulberry32(12)),
     };
     let dotcomGiant = 0;
     let logoInfo = null;
@@ -507,21 +509,27 @@ const World = () => {
     };
     const resize = () => {
       viewW = host.clientWidth || window.innerWidth;
-      viewH = host.clientHeight || window.innerHeight;
+      bufH = host.clientHeight || window.innerHeight;
+      viewH = storyHeight() ?? bufH;
       const w = viewW;
       const h = viewH;
-      renderer.setSize(w, h, false);
+      renderer.setSize(w, bufH, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       lay = layout(w, h);
       readAnchors();
     };
     resize();
-    window.addEventListener('resize', resize);
+    // Resizing the canvas clears it, so on touch screens only a real change does.
+    const onResize = () => {
+      if (storyHeight() !== null && (host.clientWidth || window.innerWidth) === viewW && storyHeight() === viewH) return;
+      resize();
+    };
+    window.addEventListener('resize', onResize);
     // A scrollbar appearing or going changes the canvas's width without a
     // window resize.
     const hostRo = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
-      if (host.clientWidth !== viewW || host.clientHeight !== viewH) resize();
+      if (host.clientWidth !== viewW || host.clientHeight !== bufH) resize();
     }) : null;
     hostRo?.observe(host);
     // Fonts and timeline rebuilds can move the copy: re-measure on those too.
@@ -674,16 +682,13 @@ const World = () => {
         case 'logo':
           return out.copy(logoScale);
         case 'grid':
-          return out.setScalar(Math.max(view.halfW / GRID.halfW, view.halfH / GRID.halfH) * 1.04);
+          return out.setScalar(Math.max(view.halfW / GRID.halfW, (view.halfH * Math.max(1, (2 * bufH) / viewH - 1)) / GRID.halfH) * 1.04);
         case 'rings':
           return out.setScalar(Math.hypot(view.halfW, view.halfH) * 1.6);
         case 'converge':
           return out.setScalar(lay.portrait ? 0.8 : 1);
         case 'globe':
           return out.setScalar(globeR);
-        case 'streams':
-          return out.set(view.halfW * 1.08, view.halfH / 2.6, 1);
-
         default:
           return out.set(1, 1, 1);
       }
@@ -708,7 +713,6 @@ const World = () => {
         case 'logo':
           return out.copy(logoOffset);
         case 'grid':
-        case 'streams':
           return out.set(camera.position.x, camera.position.y, 0);
         case 'globe':
           return out.copy(globeOffset);
@@ -1172,7 +1176,9 @@ const World = () => {
         edgeUniforms.uPulsePhase.value = pulsePhase;
       }
 
+      if (bufH !== viewH) camera.setViewOffset(viewW, viewH, 0, 0, viewW, bufH);
       renderer.render(scene, camera);
+      if (bufH !== viewH) camera.clearViewOffset();
       impactView.listeners.forEach((fn) => fn());
 
       if (ok) {
@@ -1204,7 +1210,7 @@ const World = () => {
     return () => {
       disposed = true;
       gsap.ticker.remove(tick);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       hostRo?.disconnect();
       ro?.disconnect();
       fpsEl?.remove();

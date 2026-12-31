@@ -61,15 +61,9 @@ Orcapus is a technology company building products through thoughtful technology,
 4. **Quantum Era** - Superposition flicker that settles into a calm sphere
 5. **Why We Exist** - The Earth becomes the O of the logo, which docks into the header
 6. **Our Products** - Each product lands on the Earth as an asteroid in its brand colour; its badge links to the product
-7. **What We Engineer** - Five core technical competencies:
-   - Adaptive Intelligence Pipelines
-   - Scalable Distributed Systems
-   - Automation & Orchestration Layers
-   - Security-First System Foundations
-   - Real-Time Communication & Sync Engines
-8. **Principles** - Clarity, Longevity, Purpose
-9. **Contact** - Contact form via Netlify Forms
-10. **Footer** - Company information
+7. **Principles** - Clarity, Longevity, Purpose
+8. **Contact** - Contact form via Netlify Forms
+9. **Footer** - Company information
 
 ### Technical Features
 
@@ -125,18 +119,16 @@ orcapus-web/
 │   │   ├── content/          # Chapter copy
 │   │   │   ├── eras.js
 │   │   │   ├── purpose.js
-│   │   │   ├── engineering.js
 │   │   │   └── principles.js
 │   │   ├── data/
 │   │   │   ├── products.js   # Product list (one entry per product)
 │   │   │   └── land-mask.json
-│   │   ├── motion/           # GSAP setup and shared easings
+│   │   ├── motion/           # GSAP setup, shared easings, touch viewport height
 │   │   ├── story/            # The scroll story
 │   │   │   ├── chapters.js   # Chapter registry and master timeline
 │   │   │   ├── Story.jsx
 │   │   │   ├── Story.css
 │   │   │   ├── ProductImpact.jsx
-│   │   │   ├── EngineeringChapter.jsx
 │   │   │   └── ContactChapter.jsx
 │   │   ├── world/            # The three.js particle world
 │   │   │   ├── World.jsx     # Renderer and render loop
