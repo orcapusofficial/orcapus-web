@@ -67,6 +67,7 @@ uniform float uTime;
 uniform float uNoise;
 uniform float uSize;
 uniform float uPixelRatio;
+uniform vec2 uSoft;
 uniform mat3 uSpin;
 uniform mat3 uMeshRot;
 uniform mat3 uRing0;
@@ -404,6 +405,13 @@ void main() {
   alpha = max(alpha, gLit * earthW);
   size = mix(size, max(size, 0.85), step(0.01, gLit * earthW)) * (1.0 + imp * 0.6 + gLit * earthW);
   col = mix(col, WHITE, gLit * earthW * 0.22); // the lit rim's hot line
+
+  // Coloured particles add up where they overlap, past their own colour (purple
+  // to magenta, green to cyan). uSoft (size, brightness) tones them down on a
+  // phone held sideways, where everything overlaps more; (1, 1) elsewhere.
+  float hue = max(imp, mix(greenA, greenB, e) * (1.0 - earthW));
+  size *= mix(1.0, uSoft.x, hue);
+  alpha *= mix(1.0, uSoft.y, hue);
 
   // Flow drift (ABC flow, divergence-free) + overheating jitter.
   vec3 q = p * 1.6 + aRand * 6.2831;

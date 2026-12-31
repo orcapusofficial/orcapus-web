@@ -44,7 +44,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from 'three';
-import { isSideways, storyHeight } from '../motion/viewport';
+import { isPhone, isSideways, storyHeight } from '../motion/viewport';
 import { gsap } from '../motion/gsap';
 import {
   vertexShader,
@@ -125,22 +125,32 @@ const KIND = {
 const STAGE1 = { x0: -2.95, x1: 2.95, y0: -1.68, y1: 1.5 };
 
 export function particleBudget() {
-  const small = window.innerWidth < 768;
   const weak = (navigator.hardwareConcurrency || 8) <= 4;
-  return small || weak ? 18000 : 60000;
+  return isPhone() || weak ? 18000 : 60000;
 }
 
-/** Where things sit for a given viewport. */
-function layout(w, h) {
+/** Where things sit for a given viewport. `header` = the header's height on a
+ * phone held sideways (the Opening's Earth stays clear of it), else 0. */
+function layout(w, h, header) {
   const aspect = w / h;
   if (aspect >= 1) {
     const baseZ = 4.6;
     const visH = 2 * baseZ * TAN_HALF;
     const visW = visH * aspect;
+    let earthY = 0.05;
+    let earthScale = 1;
+    if (header) {
+      const perPx = visH / h;
+      const gap = 10;
+      const r = 1 / Math.sqrt(1 - 1 / (baseZ * baseZ)) / perPx; // the sphere's on-screen radius
+      earthScale = Math.min(1, (h - header - gap * 2) / (2 * r));
+      earthY = Math.min(earthY, (h / 2 - header - gap - r * earthScale) * perPx);
+    }
     return {
       portrait: false,
       baseZ,
-      earth: new Vector3(Math.min(visW * 0.2, 1.45), 0.05, 0),
+      earth: new Vector3(Math.min(visW * 0.2, 1.45), earthY, 0),
+      earthScale,
       // Brain, graph, quantum cloud, calm sphere and Principles' focus point:
       // right of centre, below the copy.
       center: new Vector3(Math.min(visW * 0.2, 1.4), -0.5, 0),
@@ -155,6 +165,7 @@ function layout(w, h) {
     portrait: true,
     baseZ,
     earth: new Vector3(0, visH * 0.17, 0),
+    earthScale: 1,
     center: new Vector3(0, -visH * 0.17, 0),
     centerScale: 0.75,
   };
@@ -173,7 +184,7 @@ const World = () => {
 
   useEffect(() => {
     const host = hostRef.current;
-    const mobile = window.innerWidth < 768;
+    const mobile = isPhone();
     // The canvas's own CSS size (fixed, inset 0: it excludes a classic
     // scrollbar, which window.innerWidth includes). Every projection to px
     // uses it, so the DOM badges sit exactly on what the canvas shows.
@@ -282,6 +293,7 @@ const World = () => {
       uNoise: { value: 0 },
       uSize: { value: mobile ? 2.3 : 2.0 },
       uPixelRatio: { value: pixelRatio },
+      uSoft: { value: new Vector2(1, 1) }, // see resize
       uSpin: { value: new Matrix3() },
       uMeshRot: { value: new Matrix3() },
       uRing0: { value: new Matrix3() },
@@ -476,11 +488,15 @@ const World = () => {
       }
       return { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight };
     };
-    let lay = layout(viewW, viewH);
+    let headerH = 0; // the header's height on a phone held sideways, else 0
+    const readHeader = () => {
+      headerH = isSideways() ? document.querySelector('.site-header')?.offsetHeight || 0 : 0;
+    };
+    readHeader();
+    let lay = layout(viewW, viewH, headerH);
     let anchor = null; // logo <img> wrapper box
     let stage1Px = null; // Chapter I: where the scene's top-centre sits, and px per unit
     let titleBox = null; // Our Products' heading: its text's box (px), for the framing
-    let headerH = 0; // the header's height on a phone held sideways, else 0
     const readAnchors = () => {
       const th = document.querySelector('[data-world-anchor="products-title"]');
       const tt = th?.querySelector('.ln-inner');
@@ -500,7 +516,6 @@ const World = () => {
       // Below the copy; on a phone held sideways, to the right of it.
       const side = isSideways();
       const left = side ? w * 0.5 : pad;
-      headerH = side ? document.querySelector('.site-header')?.offsetHeight || 0 : 0;
       const top = side ? headerH + 12 : (era ? boxOf(era).bottom : h * 0.3) + 16;
       const bottom = side ? h - 12 : h - 60;
       const regionW = w - pad - left;
@@ -521,7 +536,12 @@ const World = () => {
       renderer.setSize(w, bufH, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      lay = layout(w, h);
+      readHeader();
+      lay = layout(w, h, headerH);
+      // Sideways the scene shrinks with the height but its points don't, so they
+      // overlap by its square: tone the coloured ones down by as much.
+      if (isSideways()) uniforms.uSoft.value.set(0.8, Math.min(1, 0.5 * (h / 340) ** 2));
+      else uniforms.uSoft.value.set(1, 1);
       readAnchors();
     };
     resize();
@@ -673,6 +693,8 @@ const World = () => {
     const scaleOf = (name, out) => {
       const s = worldState;
       switch (name) {
+        case 'earth':
+          return out.setScalar(lay.earthScale);
         case 'dotcom':
         case 'boom':
           return out.setScalar(stage1Scale);

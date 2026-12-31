@@ -45,6 +45,18 @@ const LOGO_ASPECT = { aspectRatio: `${LOGO.cropW} / ${LOGO.cropH}` };
 const FIRST_RUN = segments[0].units;
 const FLOW = { contact: ContactChapter };
 
+/**
+ * A kept place, in units into its chapter's new length. A flow section's top
+ * stays where it was on screen while it is scrolling in (so its heading stays
+ * in view); past that, and in pinned chapters, the fraction is kept.
+ */
+function placeIn({ index, units, length }, next) {
+  const c = chapters[index];
+  const enter = c.flow ? Math.min(100 - (chapters[index - 1]?.exit || 0), length, next) : 0;
+  if (units <= enter) return units;
+  return enter + ((units - enter) / Math.max(1e-6, length - enter)) * (next - enter);
+}
+
 /** Groups the paragraph's word masks into visual lines (by vertical position). */
 function paragraphLines(root) {
   const lines = [];
@@ -97,8 +109,9 @@ const Story = () => {
   // Rebuild (keeping the story's progress) when the layout changes.
   useEffect(() => {
     const unit = () => (trackRef.current ? trackRef.current.offsetHeight / FIRST_RUN : 0);
-    // Keep the reader's place as (chapter, fraction of it): flow chapters
-    // change length with the viewport, so raw progress could land elsewhere.
+    // Keep the reader's place as (chapter, units into it): flow chapters
+    // change length with the viewport, so raw progress could land elsewhere
+    // (placeIn maps it onto the chapter's new length).
     const save = () => {
       const st = stRef.current;
       const L = layoutRef.current;
@@ -106,7 +119,7 @@ const Story = () => {
       const t = st.progress * L.total;
       let i = L.starts.length - 1;
       while (i > 0 && L.starts[i] > t) i--;
-      savedRef.current = { index: i, frac: Math.min(1, Math.max(0, (t - L.starts[i]) / L.lengths[i])) };
+      savedRef.current = { index: i, units: Math.min(L.lengths[i], Math.max(0, t - L.starts[i])), length: L.lengths[i] };
     };
     let sig = `${window.innerWidth}|${unit().toFixed(2)}`;
     let timer;
@@ -237,11 +250,14 @@ const Story = () => {
       }
       const kept = savedRef.current;
       savedRef.current = null;
-      const saved = kept ? (starts[kept.index] + kept.frac * lengths[kept.index]) / total : null;
+      const saved = kept ? (starts[kept.index] + placeIn(kept, lengths[kept.index])) / total : null;
       if (saved !== null) {
         const y = st.start + saved * (st.end - st.start);
         const lenis = getLenis();
-        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        if (lenis) {
+          lenis.resize(); // it re-measures late: the old page length would clamp y
+          lenis.scrollTo(y, { immediate: true, force: true });
+        }
         else window.scrollTo(0, y);
         st.update();
       }
