@@ -278,7 +278,7 @@ const Story = () => {
             style={{ '--track': seg.units }}
           >
             {seg.pinned.map((c) => {
-              const top = offset;
+              const top = offset + (c.land || 0); // where its link lands
               offset += c.length;
               return <span key={c.anchor} id={c.anchor} className="story-anchor" style={{ '--at': top }} />;
             })}

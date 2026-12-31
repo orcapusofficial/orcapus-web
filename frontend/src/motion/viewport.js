@@ -30,10 +30,25 @@ function measure() {
 
 if (isTouch) {
   measure();
+  let settle = 0;
   window.addEventListener('resize', () => {
-    if (window.innerWidth !== width) measure();
+    if (window.innerWidth === width) return;
+    measure();
+    // Rotation: some browsers report the new width before the new height, so
+    // look again once it has settled and tell everyone if the height moved.
+    window.clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      if (window.innerHeight === height) return;
+      measure();
+      window.dispatchEvent(new Event('resize'));
+    }, 150);
   });
 }
+
+/** A phone held sideways: copy on the left, the world on the right (Story.css
+ * has the matching media query). */
+const sideways = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
+export const isSideways = () => sideways.matches;
 
 /** The frozen height on touch screens; null on desktop (use the live one). */
 export const storyHeight = () => (isTouch ? height : null);

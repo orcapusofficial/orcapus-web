@@ -44,7 +44,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from 'three';
-import { storyHeight } from '../motion/viewport';
+import { isSideways, storyHeight } from '../motion/viewport';
 import { gsap } from '../motion/gsap';
 import {
   vertexShader,
@@ -480,6 +480,7 @@ const World = () => {
     let anchor = null; // logo <img> wrapper box
     let stage1Px = null; // Chapter I: where the scene's top-centre sits, and px per unit
     let titleBox = null; // Our Products' heading: its text's box (px), for the framing
+    let headerH = 0; // the header's height on a phone held sideways, else 0
     const readAnchors = () => {
       const th = document.querySelector('[data-world-anchor="products-title"]');
       const tt = th?.querySelector('.ln-inner');
@@ -496,13 +497,17 @@ const World = () => {
       const w = viewW;
       const h = viewH;
       const pad = Math.max(12, Math.min(32, w * 0.04));
-      const top = (era ? boxOf(era).bottom : h * 0.3) + 16;
-      const bottom = h - 60;
-      const regionW = w - pad * 2;
+      // Below the copy; on a phone held sideways, to the right of it.
+      const side = isSideways();
+      const left = side ? w * 0.5 : pad;
+      headerH = side ? document.querySelector('.site-header')?.offsetHeight || 0 : 0;
+      const top = side ? headerH + 12 : (era ? boxOf(era).bottom : h * 0.3) + 16;
+      const bottom = side ? h - 12 : h - 60;
+      const regionW = w - pad - left;
       const regionH = Math.max(80, bottom - top);
       const scale = Math.min(regionW / (STAGE1.x1 - STAGE1.x0), regionH / (STAGE1.y1 - STAGE1.y0));
       stage1Px = {
-        cx: w / 2 - ((STAGE1.x0 + STAGE1.x1) / 2) * scale,
+        cx: left + regionW / 2 - ((STAGE1.x0 + STAGE1.x1) / 2) * scale,
         top: top + (regionH - (STAGE1.y1 - STAGE1.y0) * scale) / 2,
         scale,
       };
@@ -618,13 +623,15 @@ const World = () => {
         const W = viewW;
         const H = viewH;
         const perPx = (2 * h0) / H;
-        const top = titleBox.bottom + titleGap(H);
+        // Sideways: beside the heading, not under it.
+        const side = isSideways();
+        const top = side ? headerH + edgeGap(H) / 2 : titleBox.bottom + titleGap(H);
         const bottom = H - edgeGap(H);
         const P = 1.03;
         globeR = Math.min(globeR, ((bottom - top) / 2 / P) * perPx);
         const rPx = (globeR / perPx) * P;
         const cy = Math.min(Math.max(H / 2, top + rPx), bottom - rPx);
-        const cx = lay.portrait ? W / 2 : Math.min(W / 2 + W * 0.06, W - edgeGap(H) - rPx);
+        const cx = side ? W * 0.68 : lay.portrait ? W / 2 : Math.min(W / 2 + W * 0.06, W - edgeGap(H) - rPx);
         globeOffset.set((cx - W / 2) * perPx, (H / 2 - cy) * perPx, 0);
       }
 

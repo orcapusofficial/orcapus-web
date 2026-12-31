@@ -594,3 +594,118 @@
     top: calc(var(--header-h) + calc(var(--vu, 1vh) * 6));
   }
 }
+
+/* A phone held sideways: very little height, so smaller type, a slimmer
+   header, copy on the left and the world on the right (World.jsx follows with
+   isSideways). Touch only: laptop windows never match. */
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  :root:root { /* over index.css, which loads later */
+    --header-h: 52px;
+  }
+
+  .site-header .header-contact {
+    min-height: 36px;
+    padding-block: 0.35rem;
+  }
+
+  .display {
+    font-size: clamp(32px, calc(var(--vu) * 13), 52px);
+  }
+
+  .opening {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .opening-title {
+    margin-bottom: 0.6rem;
+  }
+
+  .opening-sub {
+    margin-bottom: 0.8rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .opening-actions .button-primary {
+    min-height: 40px;
+    padding-block: 0.4rem;
+  }
+
+  .era,
+  .era-2,
+  .era-3 {
+    top: 0;
+    bottom: 0;
+    right: auto;
+    width: 42vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(var(--header-h) + 0.5rem) 0 0.5rem;
+  }
+
+  .era-title {
+    margin-bottom: 0.6rem;
+  }
+
+  .era-line {
+    font-size: clamp(18px, calc(var(--vu) * 7), 28px);
+  }
+
+  .purpose {
+    flex-direction: row;
+    justify-content: center;
+    gap: 5vw;
+    padding: calc(var(--header-h) + 0.5rem) var(--pad-x) 0.5rem;
+  }
+
+  .purpose > :first-child,
+  .purpose > :last-child {
+    margin: 0;
+  }
+
+  .purpose-logo {
+    width: 36vw;
+  }
+
+  .purpose-copy {
+    width: 42vw;
+    text-align: left;
+  }
+
+  .purpose-title {
+    margin-bottom: 0.6rem;
+    font-size: clamp(26px, calc(var(--vu) * 11), 40px);
+  }
+
+  .purpose-text {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .principles {
+    padding: calc(var(--header-h) + 0.5rem) var(--pad-x) 0.5rem;
+  }
+
+  .principles-intro {
+    margin-bottom: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .principle-title {
+    margin-bottom: 0.6rem;
+  }
+
+  .principle-text {
+    font-size: 0.9375rem;
+  }
+
+  .products-chapter {
+    top: calc(var(--header-h) + 1rem);
+  }
+
+  .products-chapter .flow-title {
+    font-size: clamp(26px, calc(var(--vu) * 11), 40px);
+  }
+}

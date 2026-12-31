@@ -18,6 +18,9 @@
  * with tl.set at a moment where the old pair is fully mixed (mix = 1) and the
  * new one starts at mix = 0, which look identical.
  *
+ * `land` = how far into a pinned chapter (track units) its link lands: where
+ * its heading and copy are fully in, so no link ever opens on an empty stage.
+ *
  * Adding a chapter = adding an entry here (plus its DOM in Story.jsx and any
  * new shape in src/world/shapes/).
  */
@@ -210,6 +213,7 @@ export const chapters = [
     // PURPOSE: the story resolves into the Orcapus logo.
     id: 'purpose',
     anchor: 'about',
+    land: 80, // the paragraph is in, the Earth has formed
     plate: 'PL. IV · EVERY ERA',
     length: CHAPTER,
     build(tl, { at, len, q, index, purposeLines, flight, anchorBox, headerImg, headerBox }) {
@@ -277,6 +281,7 @@ export const chapters = [
     // product is revealed there. One impact per product, in list order.
     id: 'products',
     anchor: 'products',
+    land: 28, // the heading is in, the Earth has formed
     plate: 'PL. V · OUR PRODUCTS',
     length: PRODUCTS_LEN,
     build(tl, { at, q, index }) {
@@ -340,6 +345,7 @@ export const chapters = [
     // Follows straight on from Our Products' dust; no hold at the end.
     id: 'principles',
     anchor: 'philosophy',
+    land: 38, // Clarity is in, over its grid
     plate: 'PL. VI · PRINCIPLES',
     length: 142,
     exit: 20, // Contact's heading reveals (8% above the bottom) as the copy is ~70% faded
