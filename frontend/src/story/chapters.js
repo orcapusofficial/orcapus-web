@@ -1,22 +1,25 @@
 /**
  * The story, as a list of chapters. Each chapter has a plate (internal name), a
- * scroll length in track units (1 = 1lvh) and a build(tl, ctx) that adds its
+ * scroll length in track units (1 = 1% of the story's height) and a build(tl, ctx) that adds its
  * tweens to the one scrubbed master timeline, covering [at, at + len].
- * Pinned chapters have a fixed length; flow chapters (Engineering, Contact:
+ * Pinned chapters have a fixed length; flow chapters (Contact:
  * ordinary sections that scroll over the world) take their length from their
  * section's measured height (`flow` = its selector), plus one viewport when a
  * pinned chapter follows (the section scrolls fully off before that chapter's
  * copy appears; see Story.jsx).
  *
  * Order: Opening → I Dot-com → II AI → III Quantum → IV Why We Exist (Earth
- * into the logo, which docks into the header) → Our Products → What We
- * Engineer → Principles → Contact → footer.
+ * into the logo, which docks into the header) → Our Products →
+ * Principles → Contact → footer.
  *
  * Every tween after the opening uses fromTo with immediateRender: false (via
  * `ft`), so building the timeline never disturbs earlier state and scrubbing
  * or jumping in either direction lands on exact values. Shape pairs switch
  * with tl.set at a moment where the old pair is fully mixed (mix = 1) and the
  * new one starts at mix = 0, which look identical.
+ *
+ * `land` = how far into a pinned chapter (track units) its link lands: where
+ * its heading and copy are fully in, so no link ever opens on an empty stage.
  *
  * Adding a chapter = adding an entry here (plus its DOM in Story.jsx and any
  * new shape in src/world/shapes/).
@@ -210,6 +213,7 @@ export const chapters = [
     // PURPOSE: the story resolves into the Orcapus logo.
     id: 'purpose',
     anchor: 'about',
+    land: 80, // the paragraph is in, the Earth has formed
     plate: 'PL. IV · EVERY ERA',
     length: CHAPTER,
     build(tl, { at, len, q, index, purposeLines, flight, anchorBox, headerImg, headerBox }) {
@@ -277,9 +281,9 @@ export const chapters = [
     // product is revealed there. One impact per product, in list order.
     id: 'products',
     anchor: 'products',
+    land: 28, // the heading is in, the Earth has formed
     plate: 'PL. V · OUR PRODUCTS',
     length: PRODUCTS_LEN,
-    exit: 34, // What We Engineer scrolls in as the dissolve begins (its heading reveals 8% above the bottom)
     build(tl, { at, q, index }) {
       tl.set(S, { plate: index }, at);
 
@@ -337,34 +341,20 @@ export const chapters = [
     },
   },
   {
-    // WHAT WE ENGINEER: a content section over faint horizontal data streams.
-    id: 'engineering',
-    flow: '#engineering',
-    plate: 'PL. VI · ENGINEERING',
-    build(tl, { at, len, index }) {
-      const p = (f) => at + len * f;
-      const d = (f) => len * f;
-      tl.set(S, { plate: index, from: 'dust', to: 'streams', mix: 0, lag: 0.4 }, p(0));
-      ft(tl, S, { mix: 0, dim: 0.45 }, { mix: 1, dim: 0.6, ease: 'power1.inOut', duration: d(0.3) }, p(0));
-    },
-  },
-  {
-    // PRINCIPLES: the words lead; the world is dim and ordered. Starts while
-    // What We Engineer's last ~30% is still scrolling out (its copy sits at
-    // the bottom of the screen, clear of it); no hold at the end.
+    // PRINCIPLES: the words lead; the world is dim and ordered.
+    // Follows straight on from Our Products' dust; no hold at the end.
     id: 'principles',
     anchor: 'philosophy',
-    plate: 'PL. VII · PRINCIPLES',
+    land: 38, // Clarity is in, over its grid
+    plate: 'PL. VI · PRINCIPLES',
     length: 142,
-    enter: 39,
     exit: 20, // Contact's heading reveals (8% above the bottom) as the copy is ~70% faded
     build(tl, { at, q, index }) {
       const u = (x) => at + x;
       tl.set(S, { plate: index }, at);
 
-      // 0–20: the faint data streams gather into a noise field. Intro enters.
-      tl.set(S, { from: 'streams', to: 'dust', mix: 0, lag: 0.5 }, at);
-      ft(tl, S, { mix: 0, dim: 0.6 }, { mix: 1, dim: 0.5, ease: 'power1.inOut', duration: 20 }, at);
+      // 0–20: the faint field the globe dissolved into holds. Intro enters.
+      ft(tl, S, { dim: 0.45 }, { dim: 0.5, ease: 'none', duration: 20 }, at);
       reveal(tl, q('.principles-intro .ln-inner'), u(4), 12);
       ft(tl, S, { camDolly: 1 }, { camDolly: 1.02, ease: 'none', duration: 142 }, at);
 
@@ -397,7 +387,7 @@ export const chapters = [
     // ends with the footer line.
     id: 'contact',
     flow: '.contact-chapter',
-    plate: 'PL. VIII · CONTACT',
+    plate: 'PL. VII · CONTACT',
     build(tl, { at, len, index }) {
       tl.set(S, { plate: index, from: 'converge', to: 'dust', mix: 0, lag: 0.6 }, at);
       ft(tl, S, { mix: 0, dim: 0.5 }, { mix: 1, dim: 0.25, ease: 'power1.inOut', duration: len * 0.45 }, at);

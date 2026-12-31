@@ -46,9 +46,9 @@ frontend/
 ├── src/
 │   ├── assets/fonts/       # General Sans
 │   ├── components/         # Header, Contact, RevealHeading
-│   ├── content/            # eras.js, purpose.js, engineering.js, principles.js
+│   ├── content/            # eras.js, purpose.js, principles.js
 │   ├── data/               # products.js, land-mask.json
-│   ├── motion/             # GSAP setup, easings
+│   ├── motion/             # GSAP setup, easings, touch viewport height
 │   ├── story/              # chapters.js, Story.jsx, ProductImpact.jsx, chapters
 │   ├── world/              # World.jsx, shaders.js, worldState.js, shapes/
 │   ├── App.jsx
@@ -86,10 +86,9 @@ frontend/
 4. **Quantum Era**
 5. **Why We Exist** - The Earth becomes the logo
 6. **Our Products** - Product impacts on the Earth
-7. **What We Engineer** - Capabilities
-8. **Principles** - Clarity, Longevity, Purpose
-9. **Contact** - Form + email
-10. **Footer** - Credits
+7. **Principles** - Clarity, Longevity, Purpose
+8. **Contact** - Form + email
+9. **Footer** - Credits
 
 ## API Integration
 

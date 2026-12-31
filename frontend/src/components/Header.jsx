@@ -8,13 +8,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { scrollToTarget } from '../story/scroll';
 import './Header.css';
 
-// Each link lands at its chapter's start. Pinned chapters start at an anchor
-// in the scroll track; Engineering and Contact are normal sections, so they
-// land below the header.
+// Each link lands where its chapter's copy is in. Pinned chapters have an anchor
+// in the scroll track (`land` in chapters.js); Contact is a normal section, so it
+// lands below the header.
 const links = [
   { href: '#about', label: 'About' }, // IV · Why We Exist
   { href: '#products', label: 'Products' }, // Our Products
-  { href: '#engineering', label: 'Engineering', flow: true }, // What We Engineer
   { href: '#philosophy', label: 'Principles' }, // Principles
 ];
 const CONTACT = { href: '#contact', flow: true }; // Contact
@@ -24,8 +23,8 @@ const go = (e, link) => {
   e.preventDefault();
   e.stopPropagation(); // Lenis's own anchor handling would scroll without the offset
   const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 72;
-  // Flow sections land below the header; pinned chapters 2px past their start,
-  // so the chapter (and its plate) has begun.
+  // Flow sections land below the header; pinned chapters 2px past their
+  // anchor.
   // (Lenis already honours a section's own scroll-margin-top: count it once.)
   const el = document.querySelector(link.href);
   const margin = el ? parseFloat(getComputedStyle(el).scrollMarginTop) || 0 : 0;

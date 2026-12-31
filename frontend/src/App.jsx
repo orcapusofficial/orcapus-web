@@ -1,5 +1,5 @@
 /**
- * Orcapus — "Every Era" scroll film: Opening, Chapters I–VIII, footer.
+ * Orcapus — "Every Era" scroll film: Opening, Chapters I–VII, footer.
  * One particle world behind the page (src/world), one scrubbed story on top
  * (src/story).
  */

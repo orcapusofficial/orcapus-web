@@ -34,7 +34,6 @@
  *                   (style.w = ring phase; scale.x = outer radius)
  *   kind 8 converge streams toward one point (style.w 0 = the point,
  *                   1 = a stream particle starting at alt)
- *   kind 10 streams horizontal data streams (position.x = phase, style.w = speed)
  *   kind 11 grid    the Clarity lattice: exact points, no resting drift
  *
  * style.x is white → green (0..1).
@@ -68,6 +67,7 @@ uniform float uTime;
 uniform float uNoise;
 uniform float uSize;
 uniform float uPixelRatio;
+uniform vec2 uSoft;
 uniform mat3 uSpin;
 uniform mat3 uMeshRot;
 uniform mat3 uRing0;
@@ -321,14 +321,6 @@ void placeSide(float kind, vec3 p, vec3 alt, vec4 st, vec4 fx, vec3 scale, vec3 
     return;
   }
 
-  if (k == 10) {
-    // Data streams (What We Engineer): each lane flows slowly sideways and wraps.
-    float x = fract(p.x + uTime * st.w);
-    alpha *= smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.94, 1.0, x));
-    outP = vec3((x * 2.0 - 1.0) * scale.x, p.y * scale.y, p.z) + offset;
-    return;
-  }
-
   if (k == 5) {
     // Logo (u, v in the crop box; scale/offset map it onto the <img> box)
     alpha *= 1.0 - fx.x;
@@ -413,6 +405,13 @@ void main() {
   alpha = max(alpha, gLit * earthW);
   size = mix(size, max(size, 0.85), step(0.01, gLit * earthW)) * (1.0 + imp * 0.6 + gLit * earthW);
   col = mix(col, WHITE, gLit * earthW * 0.22); // the lit rim's hot line
+
+  // Coloured particles add up where they overlap, past their own colour (purple
+  // to magenta, green to cyan). uSoft (size, brightness) tones them down on a
+  // phone held sideways, where everything overlaps more; (1, 1) elsewhere.
+  float hue = max(imp, mix(greenA, greenB, e) * (1.0 - earthW));
+  size *= mix(1.0, uSoft.x, hue);
+  alpha *= mix(1.0, uSoft.y, hue);
 
   // Flow drift (ABC flow, divergence-free) + overheating jitter.
   vec3 q = p * 1.6 + aRand * 6.2831;

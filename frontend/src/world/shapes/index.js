@@ -24,4 +24,3 @@ export { buildSphere } from './sphere';
 export { buildLogo } from './logo';
 export { buildGrid, buildRings, buildConverge, GRID } from './principles';
 export { sampleText } from './text';
-export { buildStreams } from './streams';
